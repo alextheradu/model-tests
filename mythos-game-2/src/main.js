@@ -1,9 +1,9 @@
 // Application shell: boot, main loop, screen flow and glue between the menus,
 // the game session, settings, audio and (optionally) the multiplayer client.
-import '@fontsource/rajdhani/500.css';
-import '@fontsource/rajdhani/600.css';
-import '@fontsource/rajdhani/700.css';
-import '@fontsource/share-tech-mono/400.css';
+import '@fontsource/rajdhani/latin-500.css';
+import '@fontsource/rajdhani/latin-600.css';
+import '@fontsource/rajdhani/latin-700.css';
+import '@fontsource/share-tech-mono/latin-400.css';
 import { Engine } from './view/engine.js';
 import { Assets } from './view/assets.js';
 import { Materials } from './view/materials.js';
@@ -39,6 +39,7 @@ class App {
     if (Q.get('synthetic')) this.input.synthetic = true;
     if (Q.get('q')) this.settings.applyPreset(Q.get('q'));
     if (Q.get('rs')) this.settings.g.renderScale = +Q.get('rs');
+    if (Q.get('dyn') === '0') this.settings.g.dynRes = false;
     this.applyGraphics(); this.applyAudio();
     this.perf.setVisible(this.settings.data.perfOverlay);
     this.settings.onChange((w) => { if (w === 'graphics') this.applyGraphics(); else if (w === 'audio') this.applyAudio(); else if (w === 'perf') this.perf.setVisible(this.settings.data.perfOverlay); });
@@ -255,8 +256,8 @@ class App {
       if (this.bench && this.ui.screen === 'bench') { const e = this.uiRoot.querySelector('.toast'); const l = 'BENCHMARK RUNNING  //  ' + this.bench.left + 's'; const el = this.ui.el.querySelector('.toast'); if (el && el.textContent !== l) el.textContent = l; void e; }
     }
     if (this.net) this.net.update(dt);
-    if (g && g.loaded) g.frame(dt, raw);
-    else this.engine.render(dt, raw);
+    if (g && g.loaded && this.state !== 'loading') g.frame(dt, raw);
+    else if (this.state !== 'loading' && this.state !== 'boot') this.engine.render(dt, raw);
     if (this.show) {
       const s = this.show; s.t += dt;
       if (s.kind === 'operator') { s.fake.yaw = 2.75 + Math.sin(s.t * 0.4) * 0.5; s.char.update(dt, s.fake); }

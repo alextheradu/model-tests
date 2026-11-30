@@ -55,8 +55,13 @@ class GradeEffect extends Effect {
         c += (h12(uv * 1000.0 + uTime) - 0.5) * uGrain;
         c = mix(c, vec3(1.0), uFlash);
         outputColor = vec4(c, inputColor.a);
-      }`, { blendFunction: BlendFunction.SET, uniforms: new Map([['uFlash', new THREE.Uniform(0)], ['uTint', new THREE.Uniform(new THREE.Color(0.6, 0, 0))], ['uTintAmt', new THREE.Uniform(0)], ['uDesat', new THREE.Uniform(0)], ['uGrain', new THREE.Uniform(0.018)], ['uTime', new THREE.Uniform(0)]]) });
+      }`, { blendFunction: BlendFunction.SET, uniforms: new Map([['uFlash', new THREE.Uniform(0)], ['uTint', new THREE.Uniform(new THREE.Color(0.6, 0, 0))], ['uTintAmt', new THREE.Uniform(0)], ['uDesat', new THREE.Uniform(0)], ['uGrain', new THREE.Uniform(0.012)], ['uTime', new THREE.Uniform(0)]]) });
   }
+}
+
+// Scene exposure applied before tone mapping (driven by the auto-exposure in the game loop).
+class ExposureEffect extends Effect {
+  constructor() { super('ExposureEffect', 'uniform float uExposure; void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(inputColor.rgb * uExposure, inputColor.a); }', { blendFunction: BlendFunction.SET, uniforms: new Map([['uExposure', new THREE.Uniform(1)]]) }); }
 }
 
 export class Engine {
@@ -115,6 +120,7 @@ export class Engine {
     c.addPass(this.viewPass);
     const fx = [];
     if (q.bloom) { this.bloom = new BloomEffect({ intensity: 0.42, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.72 }); fx.push(this.bloom); }
+    this.exposureFx = new ExposureEffect(); this.exposureFx.uniforms.get('uExposure').value = this.exposure || 1; fx.push(this.exposureFx);
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     fx.push(this.tone);
     this.grade = new GradeEffect();
@@ -198,6 +204,7 @@ export class Engine {
     this.stats.calls = i.render.calls; this.stats.tris = i.render.triangles; this.stats.geoms = i.memory.geometries; this.stats.textures = i.memory.textures;
   }
 
+  setExposure(v) { this.exposure = v; if (this.exposureFx) this.exposureFx.uniforms.get('uExposure').value = v; }
   setFlash(v) { this.grade.uniforms.get('uFlash').value = v; }
   setTint(r, g, b, amt) { this.grade.uniforms.get('uTint').value.setRGB(r, g, b); this.grade.uniforms.get('uTintAmt').value = amt; }
   setDesat(v) { this.grade.uniforms.get('uDesat').value = v; }

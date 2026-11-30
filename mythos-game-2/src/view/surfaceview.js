@@ -104,7 +104,7 @@ function prepassMaterial(maskTex) {
   return new THREE.ShaderMaterial({
     uniforms: { uMask: { value: maskTex } }, colorWrite: false, glslVersion: THREE.GLSL3,
     vertexShader: `in vec3 aMask; in vec4 aSurf; out vec3 vMask; out vec4 vSurf;
-      void main(){ vMask = aMask; vSurf = aSurf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      void main(){ vMask = aMask; vSurf = aSurf; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition; }`,
     fragmentShader: `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uMask; in vec3 vMask; in vec4 vSurf; out vec4 o;
       void main(){ vec2 tx = vec2(1.0/${MAX_W}.0, 1.0/${MAX_H}.0);
         if (texture(uMask, vec3(clamp(vMask.xy, tx*0.5, vSurf.zw - tx*0.5), vMask.z)).r < 0.8) discard; o = vec4(0.0); }`,

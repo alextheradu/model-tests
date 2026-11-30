@@ -7,10 +7,10 @@ import { B } from './soldier.js';
 import { E_VAULT, E_CROUCH, gateClosed } from './nav.js';
 
 export const DIFFICULTY = {
-  beginner: { label: 'BEGINNER', react: 0.85, aimErr: 7.0, turn: 3.6, fov: 0.55, hear: 0.6, memory: 5, burst: 0.55, head: 0.02, gadget: 0.15, think: 0.7, push: 0.4, spread: 2.4 },
-  normal: { label: 'NORMAL', react: 0.5, aimErr: 3.8, turn: 6.0, fov: 0.42, hear: 0.85, memory: 8, burst: 0.75, head: 0.08, gadget: 0.4, think: 0.45, push: 0.6, spread: 1.2 },
-  advanced: { label: 'ADVANCED', react: 0.3, aimErr: 2.2, turn: 9.0, fov: 0.3, hear: 1.0, memory: 11, burst: 0.9, head: 0.18, gadget: 0.65, think: 0.3, push: 0.75, spread: 0.6 },
-  expert: { label: 'EXPERT', react: 0.19, aimErr: 1.25, turn: 13.0, fov: 0.2, hear: 1.15, memory: 14, burst: 1.0, head: 0.3, gadget: 0.85, think: 0.2, push: 0.9, spread: 0.25 },
+  beginner: { label: 'BEGINNER', react: 1.1, aimErr: 13, turn: 3.6, fov: 0.55, hear: 0.6, memory: 5, burst: 0.55, head: 0.02, gadget: 0.15, think: 0.7, push: 0.4, spread: 2.4 },
+  normal: { label: 'NORMAL', react: 0.6, aimErr: 7.0, turn: 6.0, fov: 0.42, hear: 0.85, memory: 8, burst: 0.75, head: 0.08, gadget: 0.4, think: 0.45, push: 0.6, spread: 1.2 },
+  advanced: { label: 'ADVANCED', react: 0.36, aimErr: 3.6, turn: 9.0, fov: 0.3, hear: 1.0, memory: 11, burst: 0.9, head: 0.18, gadget: 0.65, think: 0.3, push: 0.75, spread: 0.6 },
+  expert: { label: 'EXPERT', react: 0.22, aimErr: 1.9, turn: 13.0, fov: 0.2, hear: 1.15, memory: 14, burst: 1.0, head: 0.3, gadget: 0.85, think: 0.2, push: 0.9, spread: 0.25 },
 };
 
 const E = { x: 0, y: 0, z: 0 };
@@ -37,7 +37,7 @@ export class Brain {
     this.tasks = []; this.task = null; this.role = 'entry'; this.hold = null; this.gateT = 0; this.useHold = false;
     this.stance = 0; this.lean = 0; this.btn = 0; this.tapUse = 0; this.tapJump = 0; this.tapMelee = 0; this.tapAbility = 0; this.tapGadget = 0; this.tapReload = 0;
     this.nadeT = 4 + (s.id % 5); this.scanT = 0; this.patrolT = 0; this.coverT = 0; this.errPhase = (s.id * 1.7) % 6.28; this.peekT = 0; this.waitT = 0;
-    this.planted = false; this.chargePlaced = 0; this.strafeT = 0; this.strafeDir = 1; this.squad = 0; this.wantSlot = 0;
+    this.planted = false; this.stackDone = false; this.stackT = 0; this.chargePlaced = 0; this.strafeT = 0; this.strafeDir = 1; this.squad = 0; this.wantSlot = 0;
   }
 
   onDamaged(sim, attacker, x, y, z) {
@@ -67,7 +67,7 @@ export class Brain {
       let acc = this.seen.get(v.id) || 0;
       if (vis) {
         // closer / already alerted / target moving in the open = noticed faster
-        const rate = (dist < 6 ? 2.2 : dist < 15 ? 1.4 : 1) * (this.alert > 0 ? 1.4 : 1) * (v.stance === 2 ? 0.6 : 1);
+        const rate = (dist < 6 ? 2.2 : dist < 15 ? 1.4 : dist > 32 ? 0.35 : dist > 20 ? 0.6 : 1) * (this.alert > 0 ? 1.4 : 1) * (v.stance === 2 ? 0.6 : 1) * (v.spawnProt > 0 ? 0 : 1);
         acc = Math.min(d.react + 1.5, acc + 0.12 * rate);
         if (acc >= d.react) {
           sim.report(s.team, v, 1);
@@ -231,6 +231,7 @@ export class Brain {
     }
     // ---- attackers
     if (phase === 'prep') { this.goal = { type: 'idle' }; return; }
+    if (!m.cfg.respawn && m.cfg.roundTime - m.timer < 2 + this.squad * 5 + (s.id % 3)) { this.goal = { type: 'idle' }; return; }
     if (sp.planted) { this.goal = { type: 'guard', x: sp.x, y: sp.y, z: sp.z }; return; }
     const inSite = m.inSite(s.x, s.y, s.z);
     if (inSite) {
@@ -294,7 +295,9 @@ export class Brain {
         if (!engaging || s.useKind === 'defuse') this.useHold = true;
       } else if (dd > stopDist) {
         if (!engaging || g.type === 'defuse' || (g.type === 'assault' && this.pushing(sim, s))) {
-          this.goTo(sim, s, g.x, g.y, g.z); moving = this.follow(sim, s, dt, cmd);
+          this.goTo(sim, s, g.x, g.y, g.z);
+          if (g.type === 'assault' && this.stackUp(sim, s, dt)) { this.stance = 1; this.alert = Math.max(this.alert, 2); }
+          else moving = this.follow(sim, s, dt, cmd);
         }
       } else {
         this.stop();
@@ -304,7 +307,7 @@ export class Brain {
       }
       const rem = this.pathRemaining(sim);
       careful = this.alert > 0 || (g.type === 'assault' && rem < 14) || g.type === 'investigate' || g.type === 'retake';
-      hurry = (g.type === 'assault' && rem > 22 && this.alert <= 0) || g.type === 'defuse' || (g.type === 'retake' && rem > 12) || (m && m.phase === 'action' && m.timer < 40 && g.type === 'assault');
+      hurry = (g.type === 'assault' && rem > 34 && this.alert <= 0) || g.type === 'defuse' || (g.type === 'retake' && rem > 12) || (m && m.phase === 'action' && m.timer < 40 && g.type === 'assault');
     } else if (g.type === 'plant') {
       this.stop(); this.stance = 1;
       if (!engaging) this.useHold = true;
@@ -404,7 +407,7 @@ export class Brain {
       const rel = angDiff(this.moveYaw, this.aimYaw), f = cmd.fwd;
       cmd.fwd = Math.cos(rel) * f; cmd.right = -Math.sin(rel) * f;
       if (hurry && !careful && !engaging && Math.abs(rel) < 0.5 && this.stance === 0) this.btn |= B.SPRINT;
-      else if (careful && !hurry && !engaging) { if (this.alert > 2 || (this.goal && this.goal.type === 'assault' && this.pathRemaining(sim) < 7)) this.btn |= B.WALK; }
+      else if (careful && !hurry && !engaging) { if (this.alert > 2 || (this.goal && this.goal.type === 'assault' && this.pathRemaining(sim) < 13)) this.btn |= B.WALK; }
       if (engaging && !(this.goal && this.goal.type === 'defuse')) { cmd.fwd *= 0.75; cmd.right *= 0.75; }
     }
     // stuck handling
@@ -430,6 +433,19 @@ export class Brain {
     if (this.tapGadget > 0) { if (this.tapGadget === 1) this.btn |= B.GADGET; this.tapGadget = this.tapGadget === 1 ? 2 : 0; }
     if (this.tapReload > 0) { if (this.tapReload === 1) this.btn |= B.RELOAD; this.tapReload = this.tapReload === 1 ? 2 : 0; }
     cmd.buttons = this.btn; cmd.yaw = this.aimYaw; cmd.pitch = this.aimPitch; cmd.stance = this.stance; cmd.lean = this.lean; cmd.slot = this.wantSlot;
+  }
+
+  // Entry discipline: pause outside the objective until squad mates have caught up
+  // so the team goes in together instead of one at a time.
+  stackUp(sim, s, dt) {
+    const rem = this.pathRemaining(sim);
+    if (rem > 15 || rem < 6 || this.stackDone) { if (rem < 6) this.stackDone = true; return false; }
+    this.alert = Math.max(this.alert, 3);
+    let near = 0, total = 0;
+    for (const v of sim.soldiers) { if (v === s || v.team !== s.team || !v.alive) continue; total++; if (Math.hypot(v.x - s.x, v.z - s.z) < 8 && Math.abs(v.y - s.y) < 2.5) near++; }
+    this.stackT = (this.stackT || 0) + dt;
+    if (near >= Math.min(2, total) || this.stackT > 9 || (sim.mode && sim.mode.timer < 60)) { this.stackDone = true; return false; }
+    return true;
   }
 
   // Attackers keep pushing through contact only some of the time.

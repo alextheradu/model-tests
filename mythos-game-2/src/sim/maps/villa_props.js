@@ -146,7 +146,7 @@ export function furnishVilla(b, { YB, Y1, Y2, YR, H }) {
   pend(-2.75, -5.6, 0.9, { intensity: 3.4, range: 7 }); L(-4, -3.6, { intensity: 2 }); L(-1.4, -3.6, { intensity: 2 }); L(-2.75, -7.4, { intensity: 2 });
 
   b.enter('MAIN HALL');
-  P('dresser', 0.2, 2.7, 2, { w: 1.3, wood: 'wood_walnut' }); PY('m_lantern', 0.2, 0.85, 2.7, 0, { scale: 0.5 }); PY('painting', 0.2, 1.55, 2.91, 2, { seed: 13, w: 1.2 });
+  P('dresser', 0.2, 2.7, 2, { w: 1.3, wood: 'wood_walnut' }); PY('m_candle', 0.2, 0.85, 2.7, 0); PY('painting', 0.2, 1.55, 2.91, 2, { seed: 13, w: 1.2 });
   P('plant', 3.7, -1.25, 0); P('rug', -1.5, 0.6, 0, { w: 4.5, d: 1.6, mat: 'carpet_red' }); P('side_table', -4.6, 2.5, 0); PY('m_candle', -4.6, 0.55, 2.5, 0);
   PY('painting', -4.92, 1.55, 1.7, 1, { seed: 14, w: 1.3, h: 0.9 }); PY('wall_clock', 2.91, 2.0, 0.2, 3);
   grid(-4.6, -1.4, 2.6, 2.6, 3, 2); L(4, -2.2, { intensity: 2.2 }); L(4, 0, { intensity: 2.2 });

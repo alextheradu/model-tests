@@ -19,7 +19,7 @@ export const MATDEFS = {
   paint_sage: { tex: 'paint', color: 0x8d9c84, s: 2.2, ns: 0.16 },
   paint_terra: { tex: 'paint', color: 0xb0745a, s: 2.2, ns: 0.16 },
   paint_cream: { tex: 'paint', color: 0xefe6d2, s: 2.2, ns: 0.16 },
-  paint_range: { tex: 'paint', color: 0x596068, s: 2.2, ns: 0.16 },
+  paint_range: { tex: 'paint', color: 0x7d868e, s: 2.2, ns: 0.16 },
   plaster: { tex: 'plaster', color: 0xe6e2da, s: 2.5, ns: 0.8 },
   ceiling: { tex: 'plaster', color: 0xf0eee9, s: 3, ns: 0.4 },
   ceiling_dark: { tex: 'plaster', color: 0x4a4c50, s: 3, ns: 0.4 },
@@ -28,7 +28,7 @@ export const MATDEFS = {
   brick: { tex: 'file:brick', color: 0xb8a696, s: 2.4, ns: 1, bump: true },
   stone: { tex: 'stone', color: 0xffffff, s: 2.4, ns: 1 },
   wood_clad: { tex: 'wood_deck', color: 0xa8825c, s: 1.6, ns: 1 },
-  acoustic: { tex: 'grid_panel', color: 0x6a6d70, s: 1.2, ns: 1 },
+  acoustic: { tex: 'grid_panel', color: 0xa4a8ac, s: 1.2, ns: 1 },
   // --- concrete & ground
   concrete: { tex: 'concrete', color: 0xb9b6b0, s: 3.2, ns: 1 },
   concrete_dark: { tex: 'concrete', color: 0x6c6c6c, s: 3.2, ns: 1 },

@@ -23,7 +23,8 @@ export class LightBaker {
     this.skyZ = e.skyZenith || [0.25, 0.4, 0.75]; this.skyH = e.skyHorizon || [0.75, 0.8, 0.9];
     this.skyI = e.skyIntensity ?? 0.42; this.amb = e.ambient ?? 0.012; this.fill = e.fill ?? 0.05; this.albedo = e.albedo ?? 0.55;
     this.dcache = new Map(); this.dv = [0, 0, 0];
-    this.lights = map.lights.map(L => ({ x: L.x, y: L.y, z: L.z, r: ((L.color >> 16) & 255) / 255, g: ((L.color >> 8) & 255) / 255, b: (L.color & 255) / 255, i: L.intensity, range: L.range, dir: L.dir }));
+    const ls = e.lampScale ?? 1;
+    this.lights = map.lights.map(L => ({ x: L.x, y: L.y, z: L.z, r: ((L.color >> 16) & 255) / 255, g: ((L.color >> 8) & 255) / 255, b: (L.color & 255) / 255, i: L.intensity * ls, range: L.range, dir: L.dir }));
     // spatial hash of lights
     this.lcell = 4; this.lgrid = new Map();
     for (const L of this.lights) {
@@ -79,7 +80,7 @@ export class LightBaker {
         const ndl = nx * dx + ny * dy + nz * dz;
         this.rays++;
         if (d > 0.12 && w.raycast(ox, oy, oz, dx, dy, dz, d - 0.1, F_VISION, H)) continue;
-        const win = 1 - (d / L.range) * (d / L.range); const fall = win * win / (d2 + 0.25);
+        const dr = d / L.range, win = 1 - dr * dr * dr * dr; const fall = win * win / (d2 + 0.25);
         let spot = 1;
         if (L.dir) { const c = -(dx * L.dir[0] + dy * L.dir[1] + dz * L.dir[2]); spot = Math.max(0, Math.min(1, (c - 0.2) / 0.5)); }
         const e = L.i * fall * spot * (Math.max(0, ndl) + this.fill);
@@ -115,7 +116,7 @@ export class LightBaker {
       const nl = nx * dx + ny * dy + nz * dz; if (nl <= 0) continue;
       this.rays++;
       if (d > 0.12 && w.raycast(ox, oy, oz, dx, dy, dz, d - 0.1, F_VISION, H2)) continue;
-      const win = 1 - (d / L.range) * (d / L.range); const e = L.i * win * win / (d2 + 0.25) * nl;
+      const dr = d / L.range, win = 1 - dr * dr * dr * dr; const e = L.i * win * win / (d2 + 0.25) * nl;
       c[0] += e * L.r; c[1] += e * L.g; c[2] += e * L.b;
     }
     return c;

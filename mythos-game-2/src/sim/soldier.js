@@ -124,7 +124,7 @@ export function tryStep(w, s, axis, d, maxUp = STEP_UP) {
     if (probe(w, s.x, s.y + up, s.z, s.height, HALF)) return false; // no headroom
     if (probe(w, x, s.y + up, z, s.height, HALF)) continue;
     const g = w.groundBelow(x, z, HALF, s.y + up + 0.01, up + 0.02);
-    if (g > s.y + 0.02) { s.x = x; s.z = z; s.y = g; return true; }
+    if (g >= s.y - 0.001) { s.x = x; s.z = z; s.y = g; return true; }
     return false;
   }
   return false;

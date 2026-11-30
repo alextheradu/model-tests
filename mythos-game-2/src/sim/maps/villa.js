@@ -18,8 +18,8 @@ export function buildVilla(world) {
   m.bounds = { x0: -27, z0: -23, x1: 27, z1: 23 };
   m.env = {
     hdr: 'blouberg_sunrise_2_1k', skyRot: 2.2, bgIntensity: 0.9, envIntensity: 0.55,
-    sunDir: { x: 0.52, y: 0.56, z: 0.62 }, sunColorHex: 0xffe9c8, sunIntensity: 3.6, sunBake: 3.6, sunColor: [1, 0.9, 0.74],
-    skyZenith: [0.3, 0.45, 0.8], skyHorizon: [0.85, 0.82, 0.8], skyIntensity: 0.5,
+    sunDir: { x: 0.66, y: 0.52, z: -0.42 }, sunColorHex: 0xffe9c8, sunIntensity: 3.6, sunBake: 3.6, sunColor: [1, 0.9, 0.74],
+    skyZenith: [0.3, 0.45, 0.8], skyHorizon: [0.85, 0.82, 0.8], skyIntensity: 0.5, lampScale: 2.3, albedo: 0.62, exposure: [0.95, 1.45],
   };
   // interior wall, exterior wall helpers
   const iw = (axis, n, a, z, y, A, B, openings, soft = true) => b.wall(axis, n, a, z, y, y + H, { soft, matA: A, matB: B, openings });
@@ -48,7 +48,7 @@ export function buildVilla(world) {
   pave(-5.5, -15, -1, -14, 'pavers'); pave(-3.5, -14, -2, -8.24, 'pavers'); // front path
   pave(-13.9, -8.3, -12.24, -0.5, 'pavers');           // west stair landing strip
   pave(-12.24, 8.24, 12.24, 12, 'pavers');             // back patio
-  pave(-4, 12, 7.5, 18.5, 'pavers');                   // pool deck
+  pave(-4, 12, 7.5, 13.2, 'pavers'); pave(-4, 17.3, 7.5, 18.5, 'pavers'); pave(-4, 13.2, -2.5, 17.3, 'pavers'); pave(6, 13.2, 7.5, 17.3, 'pavers'); // pool deck
   pave(12.24, -8.24, 15, 8.24, 'gravel', 'gravel');    // east side yard
   pave(-27, -23, 27, -22, 'asphalt');                  // street edge
   // pool: sunken basin with water surface

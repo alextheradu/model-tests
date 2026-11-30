@@ -12,11 +12,11 @@ export function buildRange(world) {
   const m = b.map;
   m.id = 'range';
   m.bounds = { x0: -33, z0: -47, x1: 33, z1: 41 };
-  m.env = { hdr: 'pedestrian_overpass_1k', bgIntensity: 0.4, envIntensity: 0.5, sunDir: { x: 0.2, y: 0.9, z: 0.3 }, sunIntensity: 0.0, sunBake: 0, skyIntensity: 0.0, ambient: 0.03, albedo: 0.6 };
+  m.env = { hdr: 'pedestrian_overpass_1k', bgIntensity: 0.4, envIntensity: 0.5, sunDir: { x: 0.2, y: 0.9, z: 0.3 }, sunIntensity: 0.0, sunBake: 0, skyIntensity: 0.0, ambient: 0.03, albedo: 0.65, lampScale: 4.2, exposure: [1.0, 1.7] };
   const COOL = 0xdfeaff, NEUT = 0xfff1dc, WARM = 0xffddb0;
   const hard = (axis, n, a, z, y0, y1, A, Bm, openings, thick = 0.3) => b.wall(axis, n, a, z, y0, y1, { thick, matA: A, matB: Bm || A, openings, trim: 'trim_dark' });
   const soft = (axis, n, a, z, y0, y1, A, Bm, openings) => b.wall(axis, n, a, z, y0, y1, { soft: true, matA: A, matB: Bm || A, openings, trim: 'trim_dark' });
-  const strip = (x, y, z, rot = 0, i = 4.2, len = 2.4) => b.light(x, y - 0.07, z, { intensity: i, range: 10, color: COOL, fixture: 'strip', rot, len });
+  const strip = (x, y, z, rot = 0, i = 4.2, len = 2.4) => b.light(x, y - 0.07, z, { intensity: i, range: 15, color: COOL, fixture: 'strip', rot, len });
   const P = (kind, x, z, rot = 0, o) => b.prop(kind, x, 0, z, rot, o);
 
   // ground slab under everything + outer shell roof per wing
@@ -56,7 +56,7 @@ export function buildRange(world) {
   hard(0, -7, -45, -5, 0, RH, 'acoustic', 'concrete', []);
   hard(0, 7, -45, -5, 0, RH, 'concrete', 'acoustic', []);
   hard(2, -45, -7, 7, 0, RH, 'concrete', 'concrete', []);
-  b.box(-6.85, 0, -44.85, 6.85, 0.015, -8.2, 'rubber_floor', { sim: 'carpet' });
+  b.box(-6.85, 0, -44.85, 6.85, 0.015, -8.2, 'epoxy', { sim: 'concrete' });
   // sand trap backstop + angled deflector
   b.box(-6.85, 0, -44.85, 6.85, 1.4, -43.6, 'dirt', { sim: 'dirt' }); b.box(-6.85, 1.4, -44.85, 6.85, 2.6, -44.2, 'dirt', { sim: 'dirt' });
   b.box(-6.85, 2.6, -44.85, 6.85, RH, -44.6, 'metal_dark', { sim: 'metal' });
@@ -91,7 +91,7 @@ export function buildRange(world) {
   hard(0, 31, -12, 12, 0, AH, 'concrete', 'acoustic', []);
   hard(0, 7, -12, -5, 0, AH, 'paint_charcoal', 'concrete', []); hard(0, 7, 5, 12, 0, AH, 'paint_charcoal', 'concrete', []);
   b.box(7.15, LH, -5, 7.45, AH, 5, 'paint_charcoal', {});
-  b.box(7.15, 0, -11.85, 30.85, 0.015, 11.85, 'rubber_floor', { sim: 'carpet' });
+  b.box(7.15, 0, -11.85, 30.85, 0.015, 11.85, 'epoxy', { sim: 'concrete' });
   // shooter pad
   b.vis(9.5, 0.016, -2.5, 14.5, 0.03, 2.5, 'epoxy'); b.vis(9.5, 0.03, -2.5, 14.5, 0.034, -2.4, 'hazard'); b.vis(9.5, 0.03, 2.4, 14.5, 0.034, 2.5, 'hazard'); b.vis(14.4, 0.03, -2.5, 14.5, 0.034, 2.5, 'hazard');
   for (const x of [11, 17, 23, 28]) for (const z of [-7, 0, 7]) strip(x, AH, z, 0, 5.0, 2.4);

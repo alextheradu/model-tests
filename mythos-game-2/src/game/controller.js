@@ -120,6 +120,7 @@ export class PlayerController {
     let mode = 'fp';
     const baseFov = g.fov;
     if (!s.alive) {
+      this.punch = 0; this.punchRoll = 0;
       // brief death cam looking at the killer, then spectate a teammate
       const since = this.time - this.deathT;
       if (since > 2.2 || this.spectate) {

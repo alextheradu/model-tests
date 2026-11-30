@@ -159,6 +159,12 @@ export class Game {
     const lp = this.mapView.lightAt(cam.position.x, cam.position.y - 0.2, cam.position.z);
     this.sunVis += (lp.sun - this.sunVis) * Math.min(1, dt * 6);
     this.indoor += ((1 - lp.sky) - this.indoor) * Math.min(1, dt * 3);
+    // auto exposure: eye adaptation from the ambient level around the camera
+    const er = (sim.map.env && sim.map.env.exposure) || [1, 2.2];
+    const lum = (lp.r + lp.g + lp.b) / 3 + lp.sun * 0.9;
+    const targetExp = Math.max(er[0], Math.min(er[1], 0.62 / (lum + 0.1)));
+    this.exposure = (this.exposure || targetExp) + (targetExp - (this.exposure || targetExp)) * Math.min(1, dt * 1.6);
+    eng.setExposure(this.exposure);
     // characters
     for (const s of sim.soldiers) {
       const c = this.chars.get(s.id); if (!c) continue;
@@ -203,6 +209,18 @@ export class Game {
     if (this.hud) this.hud.update(dt, this);
     // match finished?
     if (this.match && this.match.over && !this.endFired) { this.endFired = true; this._finishMatch(); }
+  }
+
+  // Advance the simulation without rendering (automated tests / fast-forward).
+  simulate(sec, step = 1 / 30) {
+    const sim = this.sim, n = Math.round(sec / step);
+    for (let i = 0; i < n; i++) {
+      if (this.training) this.training.preStep(step);
+      sim.step(step); this.time += step;
+      if (this.training) this.training.postStep(step);
+      const evs = sim.world.events; for (let k = 0; k < evs.length; k++) this.onEvent(evs[k]); evs.length = 0;
+      if (this.match && this.match.over) break;
+    }
   }
 
   _menuCam(dt) {
