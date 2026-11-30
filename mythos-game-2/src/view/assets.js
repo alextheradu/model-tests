@@ -41,7 +41,6 @@ export class Assets {
       this.tex[name] = {};
       for (const [slot, file] of Object.entries(set)) jobs.push(this._tex(file, slot === 'map').then(t => { this.tex[name][slot] = t; tick(); }));
     }
-    for (const s of ['smoke1.png', 'spark1.png']) jobs.push(this._tex(s, true).then(t => { this.sprites[s.split('.')[0]] = t; tick(); }));
     const models = { ...MODELS, ...extraModels };
     for (const [name, file] of Object.entries(models)) jobs.push(this.loadModel(name, file).then(tick));
     await Promise.all(jobs);

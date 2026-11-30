@@ -37,12 +37,12 @@ export class Match {
   }
 
   // side 0 / 1 are the two squads; which one attacks changes during the match.
-  addPlayer(name, side) { const s = this.sim.addSoldier(side === this.atkSide ? 0 : 1, side === this.atkSide ? 'cinder' : 'bulwark', name, false); s.side = side; this.prefs.set(s.id, { atk: null, def: null, group: 0 }); return s; }
+  addPlayer(name, side) { const s = this.sim.addSoldier(side === this.atkSide ? 0 : 1, side === this.atkSide ? 'cinder' : 'bulwark', name, false); s.side = side; s.setLoadout(s.op.primaries[0], s.op.secondaries[0]); s.resetForRound(); this.prefs.set(s.id, { atk: null, def: null, group: 0 }); return s; }
   addBot(side, difficulty) {
     const used = new Set(this.sim.soldiers.map(s => s.name));
     let name = BOT_NAMES.find(n => !used.has(n)) || ('Bot' + this.sim.soldiers.length);
     const s = this.sim.addSoldier(side === this.atkSide ? 0 : 1, side === this.atkSide ? 'cinder' : 'bulwark', name, true);
-    s.side = side; s.brain = new Brain(this.sim, s, difficulty || this.cfg.difficulty);
+    s.side = side; s.setLoadout(s.op.primaries[0], s.op.secondaries[0]); s.resetForRound(); s.brain = new Brain(this.sim, s, difficulty || this.cfg.difficulty);
     this.prefs.set(s.id, { atk: null, def: null, group: 0 });
     return s;
   }

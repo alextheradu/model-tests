@@ -93,7 +93,7 @@ export function buildArms(materials, o = {}) {
 export const ARM_STYLES = {
   talon: { sleeve: 'fabric_navy' },
   ram: { sleeve: 'canvas_tan' },
-  cinder: { sleeve: 'fabric_black' },
+  cinder: { sleeve: 'fabric_red' },
   bulwark: { sleeve: 'canvas_olive' },
   static: { sleeve: 'nylon_black' },
   argus: { sleeve: 'canvas_tan', glove: 'leather_brown', palm: 'leather_tan' },

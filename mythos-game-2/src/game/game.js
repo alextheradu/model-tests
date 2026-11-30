@@ -32,7 +32,7 @@ export class Game {
     this.interaction = { kind: null, label: '', dur: 0 }; this.intT = 0;
     this.markers = []; this.pings = [];
     this.sunVis = 1; this.indoor = 0; this.lastImpactSnd = 0;
-    this.onEnd = null; this.bench = null;
+    this.onEnd = null; this.bench = null; this.prof = { sim: 0, view: 0, render: 0 };
   }
 
   async load(cfg, onProgress = () => { }) {
@@ -142,6 +142,7 @@ export class Game {
     if (!this.loaded) return;
     const sim = this.sim, eng = this.engine, ctl = this.controller, p = this.local;
     this.frameN++;
+    const T0 = performance.now();
     const simDt = this.paused ? 0 : Math.min(dt, 0.05);
     if (p) ctl.updateInput(simDt || dt, sim);
     if (this.net) { this.time += Math.min(dt, 0.05); this.net.frame(Math.min(dt, 0.05), this); }
@@ -153,6 +154,7 @@ export class Game {
       for (let i = 0; i < steps; i++) sim.step(simDt / steps);
       if (this.training) this.training.postStep(simDt);
     }
+    const T1 = performance.now();
     // events
     const evs = sim.world.events;
     for (let i = 0; i < evs.length; i++) this.onEvent(evs[i]);
@@ -178,6 +180,7 @@ export class Game {
       c.view.setVisible(!hide);
       if (hide && s.alive) continue;
       this._charWeapon(s, c);
+      c.view.cheap = Math.hypot(s.x - cam.position.x, s.z - cam.position.z) > 28; // far characters animate at half rate
       c.view.update(dt, s);
       c.lt -= dt; if (c.lt <= 0) { c.lt = 0.25 + Math.random() * 0.1; const q = this.mapView.lightAt(s.x, s.y + 1, s.z); c.view.setLight(q.r, q.g, q.b, 0.15 + 0.85 * q.sky); }
       const marked = p && s.team !== p.team && s.alive && s.marked > 0;
@@ -207,11 +210,22 @@ export class Game {
     cam.getWorldDirection(_fwd); _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, _fwd.x, _fwd.y, _fwd.z, _up.x, _up.y, _up.z);
     if ((this.frameN & 7) === 0) { this.audio.setEnvironment({ indoor: this.indoor }); this.audio.setDeaf(p && p.alive ? Math.min(1, p.deaf / 2.5) : 0); }
+    // attackers have to find the objective (drone or in person) before it is marked
+    if (this.match && p && this.match.site && !this.siteKnown && (this.frameN & 15) === 0) {
+      const st = this.match.site, c = cam.position;
+      if (p.team === 1 || this.match.spike.planted || this.match.inSite(c.x, c.y - 0.5, c.z) || (Math.hypot(st.x - c.x, st.y + 1 - c.y, st.z - c.z) < 11 && sim.world.los(c.x, c.y, c.z, st.x, st.y + 1.0, st.z, F_VISION))) {
+        this.siteKnown = true;
+        if (p.team === 0 && !this.match.spike.planted) { this.hud.banner('RELAY CORE LOCATED', st.name, 3, '#ffb347'); this.audio.play('mark', {}); }
+      }
+    }
     // interaction prompt
     this.intT -= dt;
     if (p && p.alive && this.intT <= 0) { this.intT = 0.1; const it = findInteraction(sim, p); this.interaction.kind = it.kind; this.interaction.label = it.label; this.interaction.dur = it.dur; }
     if (this.bench) this.bench.sample(rawMs, this);
+    const T2 = performance.now();
     eng.render(dt, rawMs);
+    const T3 = performance.now(), pf = this.prof;
+    pf.sim += (T1 - T0 - pf.sim) * 0.05; pf.view += (T2 - T1 - pf.view) * 0.05; pf.render += (T3 - T2 - pf.render) * 0.05;
     if (this.hud) this.hud.update(dt, this);
     // match finished?
     if (this.match && this.match.over && !this.endFired) { this.endFired = true; this._finishMatch(); }
@@ -233,9 +247,9 @@ export class Game {
     // slow cinematic orbit around the house for the main menu backdrop
     this.menuT = (this.menuT || 0) + dt;
     const t = this.menuT * 0.035, cam = this.engine.camera;
-    const r = 27 + Math.sin(t * 0.7) * 4, a = t + 0.6;
-    cam.position.set(Math.cos(a) * r, 7.5 + Math.sin(t * 1.3) * 2.5, Math.sin(a) * r * 0.82);
-    cam.lookAt(0, 3.2, 0);
+    const r = 33 + Math.sin(t * 0.7) * 3, a = t - 1.1;
+    cam.position.set(Math.cos(a) * r, 11.5 + Math.sin(t * 1.3) * 1.5, Math.sin(a) * r * 0.8);
+    cam.lookAt(1.5, 3.4, 0);
     if (Math.abs(cam.fov - 42) > 0.1) { cam.fov = 42; cam.updateProjectionMatrix(); }
     this.viewMode = 'menu';
   }
@@ -345,6 +359,7 @@ export class Game {
     const p = this.local, hud = this.hud, au = this.audio, m = this.match;
     if (!m) return;
     const role = p ? p.team : 0;
+    if (ev.phase === 'pick' || ev.phase === 'prep' || (ev.phase === 'action' && m.cfg.prepTime <= 0)) this.siteKnown = false;
     if (ev.phase === 'pick') { if (this.app.onPick && (this.cfg.mode === 'match' || this.cfg.mode === 'mp')) this.app.onPick(this, ev); }
     else if (ev.phase === 'prep') {
       au.stinger('prep');
@@ -352,7 +367,7 @@ export class Game {
       if (this.app.onRoundStart) this.app.onRoundStart(this);
     } else if (ev.phase === 'action') {
       au.stinger('roundStart');
-      hud.banner(role === 0 ? 'ATTACK' : 'DEFEND', role === 0 ? 'PLANT THE SPIKE IN ' + m.site.name + ' OR ELIMINATE ALL DEFENDERS' : 'PROTECT THE RELAY CORE IN ' + m.site.name, 4, role === 0 ? '#ffb347' : '#7fe0ff');
+      hud.banner(role === 0 ? 'ATTACK' : 'DEFEND', role === 0 ? (this.siteKnown ? 'PLANT THE SPIKE IN ' + m.site.name : 'FIND THE RELAY CORE, PLANT THE SPIKE') + ' OR ELIMINATE ALL DEFENDERS' : 'PROTECT THE RELAY CORE IN ' + m.site.name, 4, role === 0 ? '#ffb347' : '#7fe0ff');
       if (m.cfg.prepTime <= 0 && this.app.onRoundStart) this.app.onRoundStart(this);
     }
   }
@@ -386,7 +401,8 @@ export class Game {
   // world -> screen (css pixels). Returns false when behind the camera.
   project(x, y, z, out) {
     _v.set(x, y, z).project(this.engine.camera);
-    out.x = (_v.x * 0.5 + 0.5) * this.engine.cssW; out.y = (-_v.y * 0.5 + 0.5) * this.engine.cssH; out.behind = _v.z > 1;
+    const us = this.engine.uiScale || 1;
+    out.x = (_v.x * 0.5 + 0.5) * this.engine.cssW / us; out.y = (-_v.y * 0.5 + 0.5) * this.engine.cssH / us; out.behind = _v.z > 1;
     return !out.behind;
   }
 

@@ -90,7 +90,7 @@ export class Engine {
     this.viewScene.add(this.viewSun); this.viewScene.add(this.viewSun.target);
     this.quality = { ...PRESETS.medium };
     this.dynScale = 1; this.frameAvg = 16.6; this._dynT = 0; this.targetFps = 60;
-    this.frame = 0; this.time = 0;
+    this.frame = 0; this.time = 0; this.uiScale = 1;
     this.shadowDirty = true;
     this.stats = { calls: 0, tris: 0, geoms: 0, textures: 0, scale: 1, w: 0, h: 0 };
     this._buildComposer();

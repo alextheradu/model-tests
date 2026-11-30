@@ -5,8 +5,11 @@ A place to put things AI models build, one self-contained folder per test, so ea
 | Folder | What it is | Stack |
 | --- | --- | --- |
 | [`mythos-game-1/`](mythos-game-1/) | **ECHO PROTOCOL**, a procedurally generated first-person sci-fi shooter for the browser | Three.js, no build step, zero-dependency Node server |
+| [`mythos-game-2/`](mythos-game-2/) | **BREACHLINE**, an original 5v5 tactical FPS with destructible walls and floors, operators, bots, a training facility and online multiplayer | Three.js, Vite, Node WebSocket server |
 
 ![ECHO PROTOCOL](mythos-game-1/docs/menu.jpg)
+
+![BREACHLINE](mythos-game-2/docs/menu.jpg)
 
 ## Deploying a folder
 

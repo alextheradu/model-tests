@@ -168,14 +168,14 @@ export class HUD {
       if (m.spike.planted && !m.spike.done) this.set('spk', this.spike, 'INTRUSION SPIKE UPLOADING   ' + Math.max(0, m.timer).toFixed(1) + 's');
       // objective marker
       const site = m.site;
-      if (site && (m.phase === 'action' || m.phase === 'prep')) {
+      if (site && (m.phase === 'action' || m.phase === 'prep') && (g.siteKnown || p.team === 1 || m.spike.planted)) {
         const tx = m.spike.planted ? m.spike.x : site.x, ty = (m.spike.planted ? m.spike.y : site.y) + 1.2, tz = m.spike.planted ? m.spike.z : site.z;
         const cam = g.engine.camera.position;
         objBearing = ((Math.atan2(tx - cam.x, -(tz - cam.z)) * 180 / Math.PI) + 360) % 360;
         const mk = this._marker(0); const d = Math.hypot(tx - cam.x, ty - cam.y, tz - cam.z);
         if (mode !== 'tool' || true) {
           const vis = g.project(tx, ty, tz, P);
-          const sx = Math.max(40, Math.min(g.engine.cssW - 40, vis ? P.x : (P.x < g.engine.cssW / 2 ? g.engine.cssW - 40 : 40))), sy = Math.max(90, Math.min(g.engine.cssH - 160, vis ? P.y : g.engine.cssH - 160));
+          const sx = Math.max(40, Math.min((g.engine.cssW / g.engine.uiScale) - 40, vis ? P.x : (P.x < (g.engine.cssW / g.engine.uiScale) / 2 ? (g.engine.cssW / g.engine.uiScale) - 40 : 40))), sy = Math.max(90, Math.min((g.engine.cssH / g.engine.uiScale) - 160, vis ? P.y : (g.engine.cssH / g.engine.uiScale) - 160));
           mk.style.display = ''; mk.style.transform = `translate(${sx.toFixed(0)}px,${sy.toFixed(0)}px)`;
           const lab = (m.spike.planted ? (p.team === 1 ? 'DISABLE' : 'DEFEND') : (p.team === 0 ? 'OBJECTIVE' : 'PROTECT')) + ' ' + d.toFixed(0) + 'm';
           if (mk.lab.textContent !== lab) mk.lab.textContent = lab;

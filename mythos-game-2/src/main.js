@@ -41,6 +41,9 @@ class App {
     if (Q.get('rs')) this.settings.g.renderScale = +Q.get('rs');
     if (Q.get('dyn') === '0') this.settings.g.dynRes = false;
     this.applyGraphics(); this.applyAudio();
+    // the whole interface scales with the window so it stays usable on small screens
+    const fit = () => { const sc = Math.max(0.55, Math.min(1.35, Math.min(window.innerHeight / 800, window.innerWidth / 1280))); document.documentElement.style.setProperty('--ui', sc.toFixed(3)); this.engine.uiScale = sc; };
+    fit(); window.addEventListener('resize', fit);
     this.perf.setVisible(this.settings.data.perfOverlay);
     this.settings.onChange((w) => { if (w === 'graphics') this.applyGraphics(); else if (w === 'audio') this.applyAudio(); else if (w === 'perf') this.perf.setVisible(this.settings.data.perfOverlay); });
     this.input.onLockChange = (locked) => this.onLock(locked);
@@ -209,12 +212,13 @@ class App {
     this.clearShowcase();
     if (!this.materials) return;
     const cam = this.engine.viewCamera; cam.fov = 36; cam.updateProjectionMatrix();
+    this.engine.viewSun.position.set(2, 2.5, 2.5); this.engine.viewSun.target.position.set(0.8, 0, -3); this.engine.viewSun.intensity = 2.6;
     if (kind === 'operator') {
       const lo = this.settings.loadout(id);
       const ch = new CharacterView(this.assets, this.materials, { team: OP_TEAM(id), opId: id, name: '' });
       ch.setWeapon(buildWeaponModel(this.materials, lo.primary, lo.attP, { lod: 1, lightGroup: 'show' }));
-      ch.setLight(0.55, 0.57, 0.62, 0.7);
-      const fake = { id: 999, x: 0.95, y: -0.98, z: -3.3, yaw: 2.6, pitch: 0, height: 1.8, stance: 0, lean: 0, vx: 0, vz: 0, speed: 0, moving: false, sprinting: false, onGround: true, ads: 0, alive: true, vault: null, meleeT: 0, throwT: 0, useT: 0, tool: null, weapon: { reloading: false }, slot: 0 };
+      ch.setLight(2.3, 2.3, 2.5, 1.0);
+      const fake = { id: 999, x: 1.38, y: -1.02, z: -3.6, yaw: 2.6, pitch: 0, height: 1.8, stance: 0, lean: 0, vx: 0, vz: 0, speed: 0, moving: false, sprinting: false, onGround: true, ads: 0, alive: true, vault: null, meleeT: 0, throwT: 0, useT: 0, tool: null, weapon: { reloading: false }, slot: 0 };
       this.engine.viewScene.add(ch.root);
       this.show = { kind, root: ch.root, char: ch, fake, t: 0 };
     } else {
@@ -222,11 +226,11 @@ class App {
       const wid = slot === 0 ? lo.primary : lo.secondary;
       const m = buildWeaponModel(this.materials, wid, slot === 0 ? lo.attP : lo.attS, { lod: 0, lightGroup: 'show', own: true });
       const mats = []; m.group.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.uBake) mats.push(o.material); });
-      for (const mt of mats) mt.userData.uBake.value.set(0.7, 0.72, 0.78, 0.8);
+      for (const mt of mats) mt.userData.uBake.value.set(1.8, 1.8, 1.95, 1.0);
       const piv = new (m.group.constructor)(); piv.add(m.group);
       m.group.position.set(0, 0.02, (m.length || 0.6) * 0.35);
       const pistol = wid.startsWith('p_');
-      piv.position.set(pistol ? 0.34 : 0.3, pistol ? 0.24 : 0.25, pistol ? -1.0 : -1.75);
+      piv.position.set(pistol ? 0.36 : 0.42, pistol ? -0.2 : -0.36, pistol ? -1.0 : -1.75);
       this.engine.viewScene.add(piv);
       this.show = { kind, root: piv, t: 0 };
     }
@@ -270,7 +274,7 @@ class App {
     else if (this.state !== 'loading' && this.state !== 'boot') this.engine.render(dt, raw);
     if (this.show) {
       const s = this.show; s.t += dt;
-      if (s.kind === 'operator') { s.fake.yaw = 2.75 + Math.sin(s.t * 0.4) * 0.5; s.char.update(dt, s.fake); }
+      if (s.kind === 'operator') { s.fake.yaw = 2.9 + Math.sin(s.t * 0.4) * 0.5; s.char.update(dt, s.fake); }
       else { s.root.rotation.y = s.t * 0.5 + 1.2; s.root.rotation.x = Math.sin(s.t * 0.6) * 0.08; }
     }
     this.perf.frame(raw, this);
