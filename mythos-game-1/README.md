@@ -2,7 +2,16 @@
 
 A first-person sci-fi survival shooter that runs entirely in the browser. You wake from cryosleep aboard Meridian Station, whose controlling intelligence, ECHO, has turned on the crew. Restore power, fight through four procedurally generated decks, destroy the core and reach an escape pod before the station breaks up.
 
-Everything is generated at runtime: station layouts, 3D models, PBR textures, lighting, sound effects and music. The repository ships no image, model or audio assets.
+Everything is generated at runtime: station layouts, 3D models, PBR textures, lighting, sound effects and music. The game loads no image, model or audio assets.
+
+![Main menu](docs/menu.jpg)
+
+| | |
+| --- | --- |
+| ![Powered corridor](docs/corridor.jpg) | ![Combat](docs/combat.jpg) |
+| ![Observation deck](docs/observation.jpg) | ![Reactor online](docs/reactor.jpg) |
+
+![ECHO core](docs/boss.jpg)
 
 ## Run it
 
@@ -88,7 +97,7 @@ A few design notes for the curious:
 npm test            # optional: needs Playwright installed
 ```
 
-`tools/smoke-test.mjs` boots the game in headless Chromium and lets an autopilot play all four decks through to the ending. The bot drives the real input layer and steps the simulation directly, so it exercises collision, doors, crawlways, pathfinding, combat, objectives, the boss and the extraction sequence. Pass a seed as the first argument to test a specific station.
+`tools/smoke-test.mjs` boots the game in headless Chromium and lets an autopilot (`tools/bot.js`) play all four decks through to the ending. The bot drives the real input layer and steps the simulation directly, so it exercises collision, doors, crawlways, pathfinding, combat, objectives, the boss and the extraction sequence. Pass a seed as the first argument to test a specific station. `tools/screenshot.mjs <deck> <seed> <roomType>` captures a room for visual checks.
 
 ## Credits
 

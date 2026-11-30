@@ -71,7 +71,7 @@ export class AudioEngine {
     if (o.pos) { const dx = o.pos.x - this.listener.x, dz = o.pos.z - this.listener.z; if (dx * dx + dz * dz > 55 * 55) return; }
     this.last[name] = now;
     const fn = SFX[name]; if (!fn) return;
-    const d = this.out(o.pos, (o.vol ?? 1)), p = (o.pitch ?? 1) * rnd(0.96, 1.04);
+    const d = this.out(o.pos, (o.vol ?? 1) * (TRIM[name] || 1)), p = (o.pitch ?? 1) * rnd(0.96, 1.04);
     fn(this, d, p, o);
   }
   // persistent positional hum (drones, machinery); returns a handle
@@ -195,7 +195,16 @@ export class AudioEngine {
 
 const GAP = { step: 0.12, spark: 0.2, robotHit: 0.05, pickup: 0.06, laser: 0.04, uiHover: 0.04, crawlerStep: 0.07, heartbeat: 0.5, steam: 1 };
 
-const SFX = {
+// Mix trims from offline loudness measurements: foley and UI sit well under
+// gunfire, and the loudest transients are pulled back from clipping.
+const TRIM = {
+  pump: 3.2, railCharge: 1.9, railFire: 0.7, shotgun: 0.88, empty: 2.5, reloadOut: 2.5, reloadIn: 2.3, shell: 2.8, slide: 3, swap: 4, step: 3.4, jump: 4.5,
+  shieldUp: 2.2, pickup: 1.6, pickupKey: 1.6, heal: 1.5, unlock: 2.4, deny: 1.8, uiHover: 1.8, uiClick: 1.7, terminal: 2.8, puzzleOk: 1.9, puzzleFail: 1.5, tick: 1.9,
+  alarm: 1.9, alert: 2, search: 2.2, laser: 1.5, robotHit: 1.5, weakHit: 1.7, robotDie: 0.78, explosion: 0.68, melee: 1.5, crawlerStep: 4, voice: 2.4, objective: 1.9,
+  valve: 2, bossRoar: 0.78, container: 1.4,
+};
+
+export const SFX = {
   pistol(a, d, p) { a.noise(d, { f0: 2400 * p, f1: 500, dur: 0.14, vol: 0.5, q: 0.8 }); a.tone(d, { type: 'square', f0: 620 * p, f1: 110, dur: 0.1, vol: 0.28 }); a.tone(d, { f0: 150, f1: 48, dur: 0.14, vol: 0.5 }); },
   shotgun(a, d, p) { a.noise(d, { type: 'lowpass', f0: 3800, f1: 260, dur: 0.38, vol: 0.9 }); a.tone(d, { f0: 120 * p, f1: 34, dur: 0.3, vol: 0.8 }); a.noise(d, { f0: 900, f1: 300, dur: 0.2, vol: 0.4, q: 2 }); },
   pump(a, d) { a.noise(d, { f0: 1500, dur: 0.06, vol: 0.3, q: 3 }); a.noise(d, { f0: 900, dur: 0.07, vol: 0.34, q: 3, t: 0.13 }); a.tone(d, { type: 'triangle', f0: 260, f1: 180, dur: 0.05, vol: 0.1, t: 0.13 }); },

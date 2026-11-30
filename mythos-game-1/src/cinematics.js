@@ -13,7 +13,7 @@ export class Backdrop {
     this.space = new SpaceEnvironment(3, { ships: true }); this.scene.add(this.space.group);
     this.station = stationModel(this.space.M); this.station.rotation.set(0.5, 0, 0.35); this.scene.add(this.station);
     const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.copy(SUN_DIR).multiplyScalar(500); this.scene.add(sun);
-    this.scene.add(new THREE.HemisphereLight(0x4a7090, 0x0a0c14, 0.5));
+    this.scene.add(new THREE.HemisphereLight(0x6a9ac0, 0x141824, 1.1));
     this.t = 0; this.mode = 'menu'; this.sprite = makeSpriteTexture('spark'); this.blasts = []; this.ending = null;
     const k = new Kit(); k.cyl(1.3, 3.2, 0, 0, 0, 'hull', { axis: 'z', seg: 14, color: 0xd9dde2 }); k.sph(1.3, 0, 0, 1.6, 'hull', { seg: 14, sz: 0.6, color: 0xd9dde2 }); k.cyl(0.9, 0.6, 0, 0, -1.8, 'dark', { axis: 'z', seg: 12 }); k.cyl(0.7, 0.2, 0, 0, -2.15, 'glow', { axis: 'z', seg: 12, color: 0x60c8ff }); k.box(0.2, 0.2, 0.2, 0, 1.36, 0, 'glow', { color: 0xff2010 });
     this.pod = k.toGroup(this.space.M, { castShadow: false }); this.pod.visible = false; this.scene.add(this.pod);
@@ -37,7 +37,7 @@ export class Backdrop {
       const a = t * 0.02 + 0.6, R = 330;
       cam.position.set(Math.cos(a) * R, 60 + Math.sin(t * 0.05) * 30, Math.sin(a) * R);
       const right = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
-      cam.lookAt(right.multiplyScalar(-95).add(new THREE.Vector3(0, 28, 0)));
+      cam.lookAt(right.multiplyScalar(115).add(new THREE.Vector3(0, 20, 0)));      // keep the station right of the menu
       return;
     }
     const e = this.ending; if (!e) return; e.t += dt;

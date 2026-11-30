@@ -14,9 +14,10 @@ const SUIT = 0xc66a2a;
 
 function hand(k, x, y, z, left) {
   k.box(0.075, 0.085, 0.1, x, y, z, 'rubber'); k.box(0.082, 0.03, 0.07, x, y + 0.035, z - 0.015, 'dark');
+  if (left) { k.box(0.07, 0.05, 0.07, x - 0.01, y - 0.06, z + 0.03, 'dark'); return; }     // support hand: glove and cuff only
   // sleeve runs back and down toward the elbow, off the bottom of the screen
-  k.push(x + (left ? -0.03 : 0.012), y - 0.035, z + 0.04, left ? -0.95 : -0.34, left ? -1.0 : 0.2, 0);
-  k.cyl(0.046, left ? 0.34 : 0.46, 0, 0, left ? 0.19 : 0.25, 'matte', { axis: 'z', seg: 8, r2: left ? 0.056 : 0.066, color: 0x2c3138 });
+  k.push(x + 0.012, y - 0.035, z + 0.05, -0.34, 0.2, 0);
+  k.cyl(0.046, 0.46, 0, 0, 0.25, 'matte', { axis: 'z', seg: 8, r2: 0.066, color: 0x2c3138 });
   k.cyl(0.054, 0.045, 0, 0, 0.035, 'dark', { axis: 'z', seg: 8 }); k.cyl(0.062, 0.03, 0, 0, 0.2, 'dark', { axis: 'z', seg: 8 });
   k.box(0.022, 0.012, 0.22, 0, 0.056, 0.2, 'matte', { color: SUIT }); k.box(0.03, 0.02, 0.05, 0, 0.06, 0.1, 'glow', { color: 0x1c8fb0 });
   k.pop();

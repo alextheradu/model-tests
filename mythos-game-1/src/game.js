@@ -79,6 +79,7 @@ export class Game {
     const q = this.settings.quality(), S = this.settings.data;
     this.audio.applyVolumes();
     if (!gfx || !this.lights) return;
+    this.dynScale = 1; this.perf = { t: performance.now(), n: 0, grace: 2 };
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * q.scale);
     this.renderer.shadowMap.enabled = q.shadows > 0;
     this.player.flash.castShadow = q.shadows >= 1; this.lights.applyQuality(q);
@@ -167,7 +168,7 @@ export class Game {
 
     this.ui.loading(null); this.ui.fade(1, '#000', true); await frame();
     if (intro && !this.input.debug) await this.ui.intro(['Meridian Station  //  high orbit', 'Cryogenics bay 3  //  unscheduled thaw', 'Station intelligence: not responding']);
-    this.hud.show(true); this.state = 'playing'; this.input.lock(); this.last = performance.now();
+    this.hud.show(true); this.state = 'playing'; this.input.lock(); this.last = performance.now(); if (this.perf) { this.perf.grace = 2; this.perf.n = 0; this.perf.t = this.last; }
     this.ui.fade(0); this.hud.banner(cfg.code, `${cfg.name}  //  ${cfg.tagline}`);
     if (intro) { this.player.landDip = 0.9; this.objectives.later(2.5, () => this.director.taunt('wake', 0)); this.hud.notify('WASD move  //  SHIFT sprint  //  C crouch  //  F flashlight  //  E interact', 'key'); }
     else if (!save) this.objectives.later(3, () => this.director.taunt('deck'));
@@ -219,9 +220,22 @@ export class Game {
   saveNow() { if (!this.world || this.player.dead) return false; return SaveGame.store(this.snapshot()); }
   checkpoint() { if (this.saveNow()) this.hud.notify('Checkpoint saved', 'item'); }
 
+  // Adaptive resolution: if the frame rate sags, trade pixels for smoothness.
+  watchPerformance(now) {
+    const pf = this.perf; if (!pf || this.state !== 'playing' || !this.settings.data.adaptive) { if (pf) { pf.t = now; pf.n = 0; } return; }
+    pf.n++; const span = (now - pf.t) / 1000; if (span < 2.5) return;
+    const fps = pf.n / span; pf.t = now; pf.n = 0;
+    if (pf.grace > 0) { pf.grace--; return; }          // ignore shader-compile hitches right after loading
+    if (fps < 50 && this.dynScale > 0.55) {
+      this.dynScale = Math.max(0.55, this.dynScale - 0.1); pf.grace = 1;
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * this.settings.quality().scale * this.dynScale); this.resize();
+    }
+  }
+
   // ---- main loop -------------------------------------------------------------------------
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
+    this.watchPerformance(now);
     let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; if (dt <= 0) return;
     this.renderer.info.reset();
     if (this.state === 'menu' || this.state === 'cinematic' || this.state === 'victory') { this.backdrop.update(dt); this.audio.update(dt); this.postfx.render(dt, this.time += dt); this.input.endFrame(); return; }

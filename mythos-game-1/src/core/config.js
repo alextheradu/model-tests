@@ -97,7 +97,7 @@ export const DECKS = [
       { type: 'cache', w: [3, 3], h: [3, 3], leaf: true, tunnel: true },
     ],
     extraTunnels: 1,
-    enemies: { budget: 15, mix: { crawler: 0.7, drone: 0.3 } },
+    enemies: { budget: 18, mix: { crawler: 0.68, drone: 0.32 } },
     reinforce: { crawler: 3, drone: 2 },
   },
   {

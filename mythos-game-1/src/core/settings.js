@@ -5,7 +5,7 @@ import { QUALITY_PRESETS } from './config.js';
 const KEY = 'echo-protocol/settings/v1';
 const DEFAULTS = {
   preset: 'high', scale: 1.0, shadows: 2, bloom: true, ao: false, aa: true, particles: 1.0, volumetrics: true,
-  fov: 78, sensitivity: 1.0, invertY: false, volMaster: 0.8, volSfx: 0.9, volMusic: 0.6, headBob: true, showFps: false,
+  adaptive: true, fov: 78, sensitivity: 1.0, invertY: false, volMaster: 0.8, volSfx: 0.9, volMusic: 0.6, headBob: true, showFps: false,
 };
 
 export class Settings {

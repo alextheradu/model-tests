@@ -46,8 +46,8 @@
     let best = null, bd = 1e9;
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
       const x = Math.floor(t.pos.x) + dx, z = Math.floor(t.pos.z) + dz; if (!nav.inside(x, z) || !nav.passable(z * nav.w + x, agent)) continue;
-      const d = Math.hypot(x + 0.5 - t.pos.x, z + 0.5 - t.pos.z); if (d > (t.range || 3) - 0.9 || d < 0.7) continue;
-      if (!g.world.visible({ x: x + 0.5, y: 1.6, z: z + 0.5 }, { x: t.pos.x, y: Math.max(1.3, t.pos.y), z: t.pos.z }) && d > 1.6) continue;
+      const d = Math.hypot(x + 0.5 - t.pos.x, z + 0.5 - t.pos.z); if (d > (t.range || 3) - 0.9 || d < 0.45) continue;
+      if (!g.world.visible({ x: x + 0.5, y: 1.6, z: z + 0.5 }, { x: t.pos.x, y: Math.max(1.3, t.pos.y), z: t.pos.z }) && d > 2.0) continue;
       const pd = Math.hypot(x + 0.5 - p.pos.x, z + 0.5 - p.pos.z) * 0.05 + d; if (pd < bd && nav.findPath(p.pos.x, p.pos.z, x + 0.5, z + 0.5, agent, 60000)) { bd = pd; best = [x + 0.5, z + 0.5]; }
     }
     if (!best) { say(`FAIL no approach to ${label}`); return false; }

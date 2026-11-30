@@ -55,7 +55,7 @@ export class UI {
 
   // ---- settings ----------------------------------------------------------------
   bindSettings() {
-    const S = this.game.settings, gfx = new Set(['scale', 'shadows', 'bloom', 'ao', 'aa', 'particles']);
+    const S = this.game.settings, gfx = new Set(['scale', 'shadows', 'bloom', 'ao', 'aa', 'particles', 'adaptive']);
     this.syncSettings = () => {
       for (const el of document.querySelectorAll('#settings input')) { const k = el.id.slice(2); if (el.type === 'checkbox') el.checked = !!S.data[k]; else { el.value = S.data[k]; const o = el.parentElement.querySelector('output'); if (o) o.textContent = k === 'fov' ? S.data[k] : Number(S.data[k]).toFixed(2).replace(/\.?0+$/, ''); } }
       for (const seg of document.querySelectorAll('#settings .seg')) { const k = seg.id.slice(2); for (const b of seg.children) b.classList.toggle('on', String(S.data[k]) === b.dataset.v); }
