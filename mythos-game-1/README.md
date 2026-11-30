@@ -29,7 +29,7 @@ A browser with WebGL2 is required. Chrome, Edge and Firefox on a machine with a 
 | --- | --- |
 | W A S D / mouse | Move / look |
 | Shift | Sprint (drains stamina, loud) |
-| C or Ctrl | Crouch (silent, harder to spot, required for crawlways) |
+| C (hold) | Crouch (silent, harder to spot, required for crawlways) |
 | Space | Jump |
 | Left mouse | Fire (hold to charge the railgun) |
 | R | Reload |

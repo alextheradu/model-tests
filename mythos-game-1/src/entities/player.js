@@ -83,7 +83,7 @@ export class Player {
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
 
     // --- crouch ---------------------------------------------------------------
-    const wantCrouch = ctl && (input.key('KeyC') || input.key('ControlLeft'));
+    const wantCrouch = ctl && input.key('KeyC');      // Ctrl is avoided on purpose: Ctrl+W would close the tab
     if (wantCrouch) this.crouching = true;
     else if (this.crouching) { const h = this.height; this.height = PLAYER.standH; if (!this.blocked(PLAYER.radius, PLAYER.standH)) this.crouching = false; this.height = h; }
     const targetH = this.crouching ? PLAYER.crouchH : PLAYER.standH;
