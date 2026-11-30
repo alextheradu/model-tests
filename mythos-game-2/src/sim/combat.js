@@ -159,12 +159,13 @@ function fireShot(sim, s, wst) {
     wid: wst.id, pellets: def.pellets, maxRange: def.pellets > 1 ? 45 : 120,
   };
   const ends = [];
+  const predict = sim.rules.predict; // multiplayer client: cosmetic shot only, the server resolves hits
   for (let p = 0; p < def.pellets; p++) {
     const a = sim.rng() * Math.PI * 2, rr = tan * Math.pow(sim.rng(), def.pellets > 1 ? 0.5 : 0.75);
     const ca = Math.cos(a) * rr, sa = Math.sin(a) * rr;
     let dx = D.x + rx * ca + ux * sa, dy = D.y + uy * sa, dz = D.z + rz * ca + uz * sa;
     const il = 1 / Math.hypot(dx, dy, dz); dx *= il; dy *= il; dz *= il;
-    const t = castBullet(sim, s, E.x, E.y, E.z, dx, dy, dz, opts);
+    const t = predict ? (w.raycast(E.x, E.y, E.z, dx, dy, dz, opts.maxRange, F_BULLET, H) ? H.t : opts.maxRange) : castBullet(sim, s, E.x, E.y, E.z, dx, dy, dz, opts);
     ends.push(E.x + dx * t, E.y + dy * t, E.z + dz * t);
   }
   s.shots++;
@@ -175,7 +176,7 @@ function fireShot(sim, s, wst) {
   s.kickH += K.h * stanceMul;
   wst.shotIdx++; wst.lastShot = sim.time;
   wst.bloom = Math.min(3.5, wst.bloom + def.bloom);
-  w.emit('shot', { id: s.id, wid: wst.id, x: E.x, y: E.y, z: E.z, dx: D.x, dy: D.y, dz: D.z, ends, silent: st.silent, slot: s.slot, pellets: def.pellets });
+  w.emit('shot', { id: s.id, wid: wst.id, x: E.x, y: E.y, z: E.z, dx: D.x, dy: D.y, dz: D.z, ends, silent: st.silent, slot: s.slot, pellets: def.pellets, pred: !!predict });
   sim.noise(E.x, E.y, E.z, st.silent ? 11 : 55, s, 'shot');
 }
 

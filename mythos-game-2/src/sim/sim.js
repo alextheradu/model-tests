@@ -158,7 +158,7 @@ export class Sim {
     const t = this.noises; this.noises = this._noisesNext; this._noisesNext = t; t.length = 0;
     const sol = this.soldiers;
     for (let i = 0; i < sol.length; i++) { const s = sol[i]; if (s.brain && s.alive) s.brain.update(this, s, dt); }
-    for (let i = 0; i < sol.length; i++) this.stepSoldier(sol[i], dt);
+    for (let i = 0; i < sol.length; i++) if (!sol[i].remote) this.stepSoldier(sol[i], dt); // remote = stepped by its owner's input packets (server)
     this.stepWorld(dt);
   }
 

@@ -320,7 +320,7 @@ export class UI {
       <div class="modal" style="width:min(940px,94vw)"><div class="split"><div style="flex:1.6">${scoreboardHTML(g).replace('sb-head', 'sb-head" style="display:none')}</div>
       <div><div class="card"><h3>YOUR MATCH</h3><div class="kv"><b>ELIMINATIONS</b>${t.kills || 0}</div><div class="kv"><b>DEATHS</b>${t.deaths || 0}</div><div class="kv"><b>HEADSHOTS</b>${t.headshots || 0}</div><div class="kv"><b>ACCURACY</b>${acc}</div></div>
       <div class="card"><h3>ROUNDS</h3>${(a.history || []).map(h => `<div class="note" style="color:${h.side === (g.local.side || 0) ? 'var(--green)' : 'var(--red)'}">R${h.round} ${h.site} // ${h.reason}</div>`).join('')}</div></div></div>
-      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-a="restart">PLAY AGAIN</button><button class="btn" data-a="quit">MAIN MENU</button></div></div></div>`;
+      <div class="row" style="justify-content:center;margin-top:10px">${g.net ? '<span class="note">RETURNING TO THE LOBBY...</span>' : '<button class="btn primary" data-a="restart">PLAY AGAIN</button>'}<button class="btn" data-a="quit">${g.net ? 'LEAVE' : 'MAIN MENU'}</button></div></div></div>`;
   }
 
   bench(a) {

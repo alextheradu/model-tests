@@ -42,7 +42,7 @@ export class Game {
     onProgress(0.01, 'BUILDING WORLD');
     await new Promise(r => setTimeout(r, 30));
     const sim = this.sim = new Sim(mapDef.build, { seed: cfg.seed });
-    sim.initNav();
+    if (cfg.mode !== 'mp') sim.initNav();
     this.mapView = new MapView(engine, sim, app.materials, app.assets);
     this.mapView.bakeCache = this.bakeCache || null;
     await this.mapView.build((p, label) => onProgress(0.05 + p * 0.85, label === 'LIGHTING' ? 'BAKING LIGHT' : label));
@@ -87,6 +87,11 @@ export class Game {
       this.training = new Training(this, cfg);
       this.local = this.training.player; sim.localSoldier = this.local;
       this.controller.attach(this.local);
+    } else if (cfg.mode === 'mp') {
+      // online: the server runs the match, this side predicts and mirrors
+      this.net = cfg.net; this.match = cfg.net.match; sim.mode = this.match; sim.rules.predict = true; this.local = null;
+      for (const e of sim.entities) { if (e.col) sim.world.removeCollider(e.col); this.entities.remove(e.eid, false); }
+      sim.entities.length = 0; sim.cameras.length = 0;
     } else {
       this.local = null; // menu backdrop
     }
@@ -139,7 +144,8 @@ export class Game {
     this.frameN++;
     const simDt = this.paused ? 0 : Math.min(dt, 0.05);
     if (p) ctl.updateInput(simDt || dt, sim);
-    if (simDt > 0) {
+    if (this.net) { this.time += Math.min(dt, 0.05); this.net.frame(Math.min(dt, 0.05), this); }
+    else if (simDt > 0) {
       this.time += simDt;
       if (this.training) this.training.preStep(simDt);
       // keep the sim step short enough for fast weapons and thin walls
@@ -153,7 +159,7 @@ export class Game {
     evs.length = 0;
     if (p) {
       this.viewMode = ctl.updateCamera(dt, sim, this.fx.shake);
-    } else this._menuCam(dt);
+    } else if (this.net) { this._menuCam(dt); this.viewMode = 'none'; } else this._menuCam(dt);
     const cam = eng.camera; cam.updateMatrixWorld();
     // lighting probe at the camera drives viewmodel light, ambience mix and sun on the gun
     const lp = this.mapView.lightAt(cam.position.x, cam.position.y - 0.2, cam.position.z);
@@ -339,7 +345,7 @@ export class Game {
     const p = this.local, hud = this.hud, au = this.audio, m = this.match;
     if (!m) return;
     const role = p ? p.team : 0;
-    if (ev.phase === 'pick') { if (this.app.onPick && this.cfg.mode === 'match') this.app.onPick(this, ev); }
+    if (ev.phase === 'pick') { if (this.app.onPick && (this.cfg.mode === 'match' || this.cfg.mode === 'mp')) this.app.onPick(this, ev); }
     else if (ev.phase === 'prep') {
       au.stinger('prep');
       hud.banner('PREPARATION PHASE', role === 0 ? 'SCOUT WITH YOUR DRONE - FIND THE RELAY CORE' : 'REINFORCE AND BARRICADE ' + m.site.name, 4, '#7fe0ff');

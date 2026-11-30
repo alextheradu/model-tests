@@ -122,11 +122,21 @@ class App {
     if (cfg.mode !== 'range') this.audio.music('action');
   }
 
-  restart() { if (this.lastCfg) { this.input.unlock(); this.startGame(this.lastCfg); } }
+  async startNetGame(net) {
+    this.audio.music(null);
+    const g = await this.loadGame({ mode: 'mp', map: 'villa', net }, 'HIGHPOINT RESIDENCE // ONLINE');
+    g.onEnd = (res) => this.onMatchEnd(res);
+    this.state = 'game'; this.hud.setVisible(true);
+    this.ui.show('click', { first: true }); if (this.input.synthetic) this.resume();
+    this.audio.music('action');
+    return g;
+  }
+
+  restart() { if (this.lastCfg && this.lastCfg.mode !== 'mp') { this.input.unlock(); this.startGame(this.lastCfg); } }
 
   resume() {
     if (this.state !== 'game' || !this.game) return;
-    if (this.game.match && this.game.match.phase === 'pick' && this.lastCfg.mode === 'match' && !this.game.match.playerReady) { this.ui.show('pick'); return; }
+    if (this.game.match && this.game.match.phase === 'pick' && (this.lastCfg.mode === 'match' || this.lastCfg.mode === 'mp') && !this.game.match.playerReady && this.game.local) { this.ui.show('pick'); return; }
     this.ui.show('none'); this.game.setPaused(false);
     this.input.lock();
   }
