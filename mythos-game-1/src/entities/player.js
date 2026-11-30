@@ -56,11 +56,12 @@ export class Player {
         this.vel.y = 0;
       } else {
         // small ledges are climbed automatically
-        if (this.onGround && !b.wall && !b.ceil && b.maxY - p.y <= STEP_UP && b.maxY > p.y) {
+        if (this.wasGround && !b.wall && !b.ceil && b.maxY - p.y <= STEP_UP && b.maxY > p.y) {
           const oy = p.y; p.y = b.maxY + EPS;
-          if (!this.blocked(r, h)) { this.landDip = Math.max(this.landDip, 0.05); continue; }
+          if (!this.blocked(r, h)) { this.landDip = Math.max(this.landDip, 0.05); return; }   // lifted clear of everything
           p.y = oy; world.blockers(p.x - r, p.y, p.z - r, p.x + r, p.y + h, p.z + r, this.blk);
         }
+        if (b.ceil && !this.crouching) this.game.hint('crouch', 'Low clearance: hold C to crouch through crawlways');
         if (axis === 'x') p.x = delta > 0 ? b.minX - r - EPS : b.maxX + r + EPS; else p.z = delta > 0 ? b.minZ - r - EPS : b.maxZ + r + EPS;
         this.vel[axis] = 0;
       }
@@ -119,7 +120,7 @@ export class Player {
 
     // --- integrate with collision ------------------------------------------------
     const wasGround = this.onGround, fallV = v.y;
-    this.onGround = false;
+    this.wasGround = wasGround; this.onGround = false;
     this.moveAxis('x', v.x * dt); this.moveAxis('z', v.z * dt); this.moveAxis('y', v.y * dt);
     if (this.pos.y <= 0) { this.pos.y = 0; v.y = 0; this.onGround = true; }
     if (this.onGround && !wasGround && fallV < -4) {

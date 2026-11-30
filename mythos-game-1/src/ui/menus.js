@@ -36,6 +36,15 @@ export class UI {
   hideAll() { this.current = null; for (const s of SCREENS) $('#' + s).classList.add('hidden'); }
   loading(msg, frac) { const l = $('#loading'); if (msg == null) { l.classList.add('hidden'); return; } l.classList.remove('hidden'); l.querySelector('.lmsg').textContent = msg; l.querySelector('.lbar i').style.width = Math.round(frac * 100) + '%'; }
   fade(v, color = '#000', fast = false) { const f = $('#fade'); f.style.background = color; f.style.transitionDuration = fast ? '0.12s' : '0.6s'; f.style.opacity = v; }
+  // opening title card; resolves when finished or skipped
+  intro(lines) {
+    return new Promise((resolve) => {
+      const el = $('#intro'), ps = [...el.querySelectorAll('p')]; let done = false; const timers = [];
+      const finish = () => { if (done) return; done = true; timers.forEach(clearTimeout); removeEventListener('keydown', finish); removeEventListener('mousedown', finish); el.classList.add('hidden'); ps.forEach((p) => p.classList.remove('on')); resolve(); };
+      el.classList.remove('hidden'); ps.forEach((p, i) => { p.textContent = lines[i] || ''; timers.push(setTimeout(() => { p.classList.add('on'); this.game.audio.play('tick', { vol: 0.5, pitch: 0.6 }); }, 400 + i * 1300)); });
+      timers.push(setTimeout(finish, 5600)); addEventListener('keydown', finish); setTimeout(() => { if (!done) addEventListener('mousedown', finish); }, 300);
+    });
+  }
   letterbox(v) { $('#letterbox').classList.toggle('hidden', !v); }
   clickToLock(v) { $('#clicktolock').classList.toggle('hidden', !v); }
   refreshMenu() {

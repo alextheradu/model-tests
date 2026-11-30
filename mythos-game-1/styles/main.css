@@ -169,3 +169,8 @@ button:disabled { opacity: 0.35; cursor: default; padding-left: 20px; }
 #letterbox i { position: fixed; left: 0; right: 0; height: 11vh; background: #000; z-index: 8; } #letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
 #clicktolock { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 9; font-size: 12px; letter-spacing: 0.4em; background: var(--panel); border: 1px solid var(--line); padding: 10px 20px; animation: pulse 0.9s infinite alternate; }
 @media (max-width: 900px) { .cols, .keys, .invgrid, .shop { grid-template-columns: 1fr; } #objective { max-width: 240px; } #minimap { width: 140px; height: 140px; } }
+
+#intro { position: fixed; inset: 0; z-index: 45; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-transform: uppercase; }
+#intro p { margin: 0; font-family: var(--mono); font-size: 15px; letter-spacing: 0.34em; color: #c4d6e0; opacity: 0; transition: opacity 0.9s; min-height: 1em; text-align: center; padding: 0 20px; }
+#intro p.on { opacity: 1; } #intro p:nth-child(3) { color: var(--bad); }
+#intro span { position: absolute; bottom: 34px; font-size: 9px; letter-spacing: 0.4em; color: rgba(143, 166, 179, 0.5); }

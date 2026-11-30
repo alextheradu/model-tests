@@ -65,7 +65,7 @@ export class World {
       else if (f.kind === 'main' || f.kind === 'wall') B.push(f);
       else { A.push(f); B.push(f); }
     }
-    this.gridA = this.lightGrid.bake(A, [0.006, 0.007, 0.01]);
+    this.gridA = this.lightGrid.bake(A, [0.02, 0.016, 0.02]);
     this.gridB = this.lightGrid.bake(B, [0.016, 0.018, 0.022]);
     this.texA = this.lightGrid.toTexture(this.gridA, this.texA);
     this.texB = this.lightGrid.toTexture(this.gridB, this.texB);

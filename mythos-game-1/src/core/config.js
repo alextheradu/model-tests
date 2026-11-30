@@ -11,7 +11,7 @@ export const H_ROOM = 4.2, H_CORRIDOR = 3.2, H_TUNNEL = 1.35;
 
 export const PLAYER = {
   radius: 0.32, standH: 1.78, crouchH: 1.02, eyeDrop: 0.12,
-  walk: 4.7, sprint: 7.6, crouch: 2.4, jump: 5.7, gravity: 17.5,
+  walk: 4.7, sprint: 7.6, crouch: 2.4, jump: 6.5, gravity: 17.5,
   accelGround: 60, accelAir: 12, friction: 10,
   maxHp: 100, maxShield: 50, shieldDelay: 4.5, shieldRate: 14,
   staminaMax: 100, staminaDrain: 17, staminaRegen: 24,

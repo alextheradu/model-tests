@@ -42,6 +42,8 @@ export class Game {
     this.run = null; this.world = null; this.space = null; this.boss = null; this.overlayKind = null; this.invulnerable = false; this.timeScale = 1;
     this.settings.onChange((gfx) => this.applySettings(gfx));
     addEventListener('resize', () => this.resize());
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'playing') this.pause(); });
+    this.hints = new Set();
     this.input.onLockChange = (locked) => { if (!locked && this.state === 'playing' && this.hadLock) this.pause(); if (locked) { this.hadLock = true; this.ui.clickToLock(false); } };
     canvas.addEventListener('click', () => { this.audio.init(); if (this.state === 'playing' && !this.input.locked) this.input.lock(); });
   }
@@ -101,6 +103,7 @@ export class Game {
   }
   quitToMenu() { this.unloadDeck(); this.toMenu(); }
   async newGame(seed) {
+    this.input.lock();          // taken inside the click gesture so play starts with mouse control
     SaveGame.clear();
     this.run = { seed, deck: 0, deckState: this.freshDeckState() };
     this.player = this.resetPlayer();
@@ -108,6 +111,7 @@ export class Game {
   }
   async continueGame() {
     const s = SaveGame.load(); if (!s) return;
+    this.input.lock();
     this.run = { seed: s.seed, deck: s.deck, deckState: s.deckState || this.freshDeckState() };
     this.player = this.resetPlayer(); this.player.restore(s.player);
     await this.loadDeck(s.deck, s, false);
@@ -127,7 +131,7 @@ export class Game {
   }
 
   async loadDeck(index, save, intro) {
-    this.state = 'transition'; this.ui.hideAll(); this.hud.show(false); this.input.unlock();
+    this.state = 'transition'; this.ui.hideAll(); this.hud.show(false);
     const cfg = DECKS[index];
     this.ui.loading(`GENERATING ${cfg.code} // ${cfg.name}`, 0.2); await frame(); await frame();
     this.unloadDeck();
@@ -151,7 +155,7 @@ export class Game {
     this.pickups.populate(this.world.pop.items, ds.taken); this.pickups.addBarrels(this.world.pop.barrels, ds.barrels);
     this.enemies.populate(this.world.pop.enemies, ds.dead, index);
     this.objectives.start(index, ds.flags);
-    if (index === 3 && this.world.pop.arena && !ds.flags.bossDead) this.boss = new Boss(this, this.world.pop.arena, this.world.pop.nodes);
+    if (index === 3 && this.world.pop.arena && !ds.flags.bossDead) { this.boss = new Boss(this, this.world.pop.arena, this.world.pop.nodes); this.objectives.refresh(); }
     this.world.bakeLighting();
     const st = this.world.pop.start, pos = save && save.player && save.player.pos && save.deck === index ? save.player.pos : [st.x, st.z, st.yaw];
     this.player.spawn(pos[0], pos[1], pos[2]);
@@ -162,6 +166,7 @@ export class Game {
     if (!save) this.checkpoint();
 
     this.ui.loading(null); this.ui.fade(1, '#000', true); await frame();
+    if (intro && !this.input.debug) await this.ui.intro(['Meridian Station  //  high orbit', 'Cryogenics bay 3  //  unscheduled thaw', 'Station intelligence: not responding']);
     this.hud.show(true); this.state = 'playing'; this.input.lock(); this.last = performance.now();
     this.ui.fade(0); this.hud.banner(cfg.code, `${cfg.name}  //  ${cfg.tagline}`);
     if (intro) { this.player.landDip = 0.9; this.objectives.later(2.5, () => this.director.taunt('wake', 0)); this.hud.notify('WASD move  //  SHIFT sprint  //  C crouch  //  F flashlight  //  E interact', 'key'); }
@@ -191,6 +196,9 @@ export class Game {
     if (this.state !== 'playing') return; this.state = 'dead'; this.deadT = 0; this.audio.setIntensity(0); this.audio.play('powerDown', { vol: 0.7 });
     this.hud.prompt(null); if (reason) this.hud.notify(reason, 'warn');
   }
+
+  // one-time contextual tips
+  hint(key, text) { if (this.hints.has(key)) return; this.hints.add(key); this.hud.notify(text, 'key'); }
 
   // ---- pause / overlays ----------------------------------------------------------------
   pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.hadLock = false; this.ui.clickToLock(false); this.ui.show('pause'); document.querySelector('#pause-info').textContent = `SEED ${this.run.seed}  //  ${this.world.cfg.code} ${this.world.cfg.name}`; this.input.unlock(); }
@@ -245,6 +253,8 @@ export class Game {
     this.space.update(dt);
     this.lights.update(dt, w, this.camera.position); this.fx.update(dt, this.camera, w);
     if (this.state === 'playing') this.interact(inp);
+    if (!p.flashOn && (this.envLum ?? 1) < 0.07) { this.darkT = (this.darkT || 0) + dt; if (this.darkT > 5) this.hint('flash', 'It is dark here: press F for your flashlight'); } else this.darkT = 0;
+    if (p.inv.medkits > 0 && p.hp < 40) this.hint('medkit', 'Low health: press Q to use a medkit');
     // feedback
     const low = p.dead ? 1 : Math.max(0, 1 - p.hp / 40);
     this.postfx.state.desat += (low * 0.75 - this.postfx.state.desat) * Math.min(1, dt * 3);

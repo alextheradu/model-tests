@@ -240,7 +240,7 @@ export function buildStructure(ctx) {
       const tray = memo('tray', () => { const kk = new Kit(); kk.box(0.5, 0.1, T, 0, -0.05, 0, 'dark'); kk.cyl(0.04, T, 0.34, -0.1, 0, 'rubber', { axis: 'z', seg: 6 }); kk.cyl(0.03, T, -0.36, -0.08, 0, 'hull', { axis: 'z', seg: 6, color: 0x3c6ea8 }); return kk; });
       if (ex !== ez) batcher.addKit(tray, at(cx + (ez ? 0.9 : 0), h, cz + (ex ? 0.9 : 0), ex ? Math.PI / 2 : 0), chunk);
       if ((i + j) % 2 === 0) addFixture(ctx, cx, h, cz, ex && !ez ? Math.PI / 2 : 0, 'small', chunk, 0.85, 7.5, null);
-      if (ex && ez && hash2(i, j, 11) < 0.7) ctx.fixtures.push({ kind: 'emerg', x: cx, y: h - 0.1, z: cz, color: emergColor, intensity: 0.6, radius: 7, model: true });
+      if ((ex && ez && hash2(i, j, 11) < 0.7) || (ex !== ez && (i + j) % 4 === 1)) ctx.fixtures.push({ kind: 'emerg', x: cx + (ex && !ez ? 0 : 1.1), y: h - 0.1, z: cz + (ex && !ez ? 1.1 : 0), color: emergColor, intensity: 0.55, radius: 7, model: true });
     }
   }
 
