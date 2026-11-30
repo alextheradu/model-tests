@@ -135,7 +135,7 @@ button:disabled { opacity: 0.35; cursor: default; padding-left: 20px; }
 .epilogue { max-width: 520px; margin: 0 auto; color: #b9cbd6; font-size: 14px; line-height: 1.7; }
 
 /* map */
-#mapscreen { background: rgba(2, 6, 10, 0.9); flex-direction: column; align-items: stretch; justify-content: flex-start; }
+#mapscreen { background: rgba(2, 6, 10, 0.95); flex-direction: column; align-items: stretch; justify-content: flex-start; }
 .maphead { display: flex; justify-content: space-between; align-items: center; padding: 16px 26px; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
 #map-title { color: var(--accent); font-size: 14px; } .legend { color: var(--mute); display: flex; align-items: center; gap: 6px; } .lg { display: inline-block; width: 9px; height: 9px; margin-left: 12px; }
 .lg.you { background: #fff; } .lg.obj { background: var(--warn); border-radius: 50%; } .lg.lock { background: var(--bad); } .lg.term { background: var(--accent); } .lg.lift { background: var(--good); } .lg.host { background: #ff5a4a; border-radius: 50%; }

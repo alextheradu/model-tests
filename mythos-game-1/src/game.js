@@ -42,7 +42,7 @@ export class Game {
     this.run = null; this.world = null; this.space = null; this.boss = null; this.overlayKind = null; this.invulnerable = false; this.timeScale = 1;
     this.settings.onChange((gfx) => this.applySettings(gfx));
     addEventListener('resize', () => this.resize());
-    this.input.onLockChange = (locked) => { if (!locked && this.state === 'playing') this.pause(); if (locked) this.ui.clickToLock(false); };
+    this.input.onLockChange = (locked) => { if (!locked && this.state === 'playing' && this.hadLock) this.pause(); if (locked) { this.hadLock = true; this.ui.clickToLock(false); } };
     canvas.addEventListener('click', () => { this.audio.init(); if (this.state === 'playing' && !this.input.locked) this.input.lock(); });
   }
 
@@ -158,12 +158,11 @@ export class Game {
     this.hud.map.setWorld(this.world, ds.seen); this.hud.setDeck(cfg.code, cfg.name); this.director.reset();
     this.postfx.setScene(this.scene, this.camera); this.applySettings(true);
     this.renderer.compile(this.scene, this.camera);
-    this.audio.setAmbience(true, this.world.power, [55, 49, 41.2, 61.7][index]); this.audio.setMusic('explore'); this.audio.setIntensity(0);
+    this.world.ambienceBase = [55, 49, 41.2, 61.7][index]; this.audio.setAmbience(true, this.world.power, this.world.ambienceBase); this.audio.setMusic('explore'); this.audio.setIntensity(0);
     if (!save) this.checkpoint();
 
     this.ui.loading(null); this.ui.fade(1, '#000', true); await frame();
     this.hud.show(true); this.state = 'playing'; this.input.lock(); this.last = performance.now();
-    setTimeout(() => { if (this.state === 'playing' && !this.input.locked) this.ui.clickToLock(true); }, 500);
     this.ui.fade(0); this.hud.banner(cfg.code, `${cfg.name}  //  ${cfg.tagline}`);
     if (intro) { this.player.landDip = 0.9; this.objectives.later(2.5, () => this.director.taunt('wake', 0)); this.hud.notify('WASD move  //  SHIFT sprint  //  C crouch  //  F flashlight  //  E interact', 'key'); }
     else if (!save) this.objectives.later(3, () => this.director.taunt('deck'));
@@ -172,7 +171,8 @@ export class Game {
   async descend() {
     if (this.state !== 'playing') return;
     this.state = 'transition'; this.player.frozen = true; this.audio.play('elevator'); this.ui.letterbox(true);
-    for (let t = 0; t < 2.2; t += 0.016) { this.player.shake(0.08); await wait(16); if (t > 1.0) this.ui.fade(1); }
+    const t0 = performance.now();
+    while (performance.now() - t0 < 2200) { this.player.shake(0.08); await wait(16); if (performance.now() - t0 > 1000) this.ui.fade(1); }
     this.run.deck++; this.run.deckState = this.freshDeckState(); this.player.frozen = false;
     this.ui.letterbox(false);
     await this.loadDeck(this.run.deck, null, false);
@@ -193,12 +193,11 @@ export class Game {
   }
 
   // ---- pause / overlays ----------------------------------------------------------------
-  pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.ui.show('pause'); document.querySelector('#pause-info').textContent = `SEED ${this.run.seed}  //  ${this.world.cfg.code} ${this.world.cfg.name}`; this.input.unlock(); }
-  resume() { if (this.state !== 'paused') return; this.ui.hideAll(); this.state = 'playing'; this.input.lock(); this.last = performance.now(); setTimeout(() => { if (this.state === 'playing' && !this.input.locked) this.ui.clickToLock(true); }, 400); }
+  pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.hadLock = false; this.ui.clickToLock(false); this.ui.show('pause'); document.querySelector('#pause-info').textContent = `SEED ${this.run.seed}  //  ${this.world.cfg.code} ${this.world.cfg.name}`; this.input.unlock(); }
+  resume() { if (this.state !== 'paused') return; this.ui.hideAll(); this.state = 'playing'; this.input.lock(); this.last = performance.now(); }
   openOverlay(kind) { if (this.state !== 'playing') return false; this.state = 'overlay'; this.overlayKind = kind; this.input.unlock(); this.hud.prompt(null); return true; }
   closeOverlay() {
     if (this.state !== 'overlay') return; this.ui.closeOverlayScreens(); this.state = 'playing'; this.overlayKind = null; this.input.lock(); this.last = performance.now(); this.input.endFrame();
-    setTimeout(() => { if (this.state === 'playing' && !this.input.locked) this.ui.clickToLock(true); }, 400);
   }
 
   // ---- persistence ---------------------------------------------------------------------
@@ -219,7 +218,11 @@ export class Game {
     this.renderer.info.reset();
     if (this.state === 'menu' || this.state === 'cinematic' || this.state === 'victory') { this.backdrop.update(dt); this.audio.update(dt); this.postfx.render(dt, this.time += dt); this.input.endFrame(); return; }
     if (this.state === 'boot' || !this.world) { this.input.endFrame(); return; }
-    if (this.state === 'playing' || this.state === 'dead' || (this.state === 'transition' && this.world)) this.update(dt * this.timeScale * (this.state === 'dead' ? 0.35 : 1));
+    // the simulation only runs while the player actually has mouse control
+    const waiting = this.state === 'playing' && !this.input.locked;
+    if (waiting) { this.unlockedT = (this.unlockedT || 0) + dt; if (this.unlockedT > 0.45) this.ui.clickToLock(true); } else if (this.unlockedT) { this.unlockedT = 0; this.ui.clickToLock(false); }
+    if (waiting) { /* hold */ }
+    else if (this.state === 'playing' || this.state === 'dead' || (this.state === 'transition' && this.world)) this.update(dt * this.timeScale * (this.state === 'dead' ? 0.35 : 1));
     else if (this.state === 'overlay' && this.overlayKind === 'map') this.hud.map.drawBig();
     this.audio.update(dt);
     this.postfx.render(dt, this.time);

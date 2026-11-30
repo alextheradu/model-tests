@@ -182,7 +182,7 @@ export class SpaceEnvironment {
       // hull skirt below and above the deck so the station has visible mass
       k.box(S + 14, 6, S + 14, c, -4.6, c, 'hull', { color: 0x70777f });
       for (let i = 0; i < 40; i++) { const side = i % 4, u = rng.range(0, S); const [x, z] = side === 0 ? [-7.5, u] : side === 1 ? [S + 7.5, u] : side === 2 ? [u, -7.5] : [u, S + 7.5]; k.box(rng.range(1, 4), rng.range(1, 4), rng.range(1, 4), x, rng.range(-6, -2), z, 'dark'); }
-      this.exterior = k.toGroup(this.M); this.group.add(this.exterior);
+      this.exterior = k.toGroup(this.M, { castShadow: false }); this.group.add(this.exterior);
     }
   }
 

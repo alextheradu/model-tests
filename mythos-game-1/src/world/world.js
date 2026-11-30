@@ -72,7 +72,10 @@ export class World {
     gridUniforms.uGridA.value = this.texA; gridUniforms.uGridB.value = this.texB;
   }
   luminanceAt(x, z) { return this.lightGrid.luminance(this.gridA, this.gridB, this.gridMix, x, z); }
-  setPower(on, instant = false) { this.power = on ? 1 : 0; this.gridTarget = on ? 1 : this.cfg.gridMix; if (instant) this.gridMix = this.gridTarget; }
+  setPower(on, instant = false) {
+    this.power = on ? 1 : 0; this.gridTarget = on ? 1 : this.cfg.gridMix; if (instant) this.gridMix = this.gridTarget;
+    this.game.audio.setAmbience(true, this.power, this.ambienceBase || 55);
+  }
 
   // ---- collision registration -----------------------------------------------------
   addCollider(c) {

@@ -109,7 +109,7 @@ export class Enemy {
     if (!this.game.world.nav.los(this.pos.x, this.pos.z, p.pos.x, p.pos.z)) return false;
     return this.game.world.visible(this.eyePos(_eye), p.center(_v));
   }
-  setState(s) { if (this.state === s) return; this.state = s; this.stateT = 0; this.path = null; this.updateEye(); }
+  setState(s) { if (this.state === s) return; this.state = s; this.stateT = 0; this.path = null; this.arrived = false; this.wait = 0; this.updateEye(); }
   updateEye() { const c = this.state === 'combat' ? EYE_HOSTILE : this.state === 'patrol' ? EYE_IDLE : EYE_SUS; this.model.eyeMat.color.set(c).multiplyScalar(this.state === 'combat' ? 3.4 : 2.4); }
   enterCombat(silent) {
     if (this.state === 'combat') return;

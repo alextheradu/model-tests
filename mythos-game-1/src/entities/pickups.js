@@ -67,7 +67,7 @@ function itemKit(kind) {
     const c = kind === 'key_red' ? 0xff3020 : 0x3080ff;
     k.box(0.22, 0.32, 0.02, 0, 0, 0, 'hull', { color: 0xe8ecef }); k.box(0.18, 0.1, 0.025, 0, 0.08, 0, 'glow', { color: c }); k.box(0.1, 0.03, 0.025, 0, -0.08, 0, 'dark'); k.box(0.225, 0.03, 0.025, 0, -0.14, 0, 'glow', { color: c });
   } else if (kind === 'cell') {
-    k.cyl(0.13, 0.42, 0, 0, 0, 'dark', { seg: 12 }); k.cyl(0.115, 0.26, 0, 0, 0, 'glow', { seg: 12, color: 0xffa030 }); k.cyl(0.14, 0.05, 0, 0.2, 0, 'chrome', { seg: 12 }); k.cyl(0.14, 0.05, 0, -0.2, 0, 'chrome', { seg: 12 }); k.box(0.2, 0.03, 0.03, 0, 0.25, 0, 'chrome');
+    k.cyl(0.12, 0.42, 0, 0, 0, 'dark', { seg: 12 }); k.cyl(0.128, 0.24, 0, 0, 0, 'glow', { seg: 12, color: 0xffa030 }); k.cyl(0.14, 0.05, 0, 0.2, 0, 'chrome', { seg: 12 }); k.cyl(0.14, 0.05, 0, -0.2, 0, 'chrome', { seg: 12 }); k.box(0.2, 0.03, 0.03, 0, 0.25, 0, 'chrome');
   } else if (kind.startsWith('weapon_')) {
     const w = kind.slice(7), c = WEAPONS[w].tracer;
     const len = w === 'shotgun' ? 0.8 : w === 'rifle' ? 0.85 : 1.0;

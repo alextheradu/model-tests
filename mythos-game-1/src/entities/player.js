@@ -25,8 +25,9 @@ export class Player {
     this.visibility = 1; this.flashOn = false; this.regenT = 0;
     this.blk = [];
     // flashlight rides on the camera
-    this.flash = new THREE.SpotLight(0xdcebff, 0, 30, 0.5, 0.55, 1.25);
-    this.flash.position.set(0.22, -0.18, 0.1); this.flash.target.position.set(0, -0.02, -1);
+    // placed just ahead of the viewmodel so the beam never washes out the weapon
+    this.flash = new THREE.SpotLight(0xdcebff, 0, 36, 0.52, 0.6, 1.05);
+    this.flash.position.set(0.04, -0.07, -0.29); this.flash.target.position.set(0.02, -0.07, -1.3);
     this.flash.shadow.mapSize.set(1024, 1024); this.flash.shadow.bias = -0.0012; this.flash.shadow.normalBias = 0.035; this.flash.shadow.camera.near = 0.25; this.flash.shadow.camera.far = 30;
     this.camera.add(this.flash, this.flash.target);
     this.weapons = new WeaponSystem(game, this);
@@ -148,7 +149,7 @@ export class Player {
     }
     if (ctl && input.hit('KeyQ')) this.useMedkit();
     if (ctl && input.hit('KeyF')) { this.flashOn = !this.flashOn; game.audio.play('tick', { pitch: this.flashOn ? 1.2 : 0.8 }); }
-    this.flash.intensity += ((this.flashOn ? 62 * (0.97 + 0.03 * Math.sin(this.stats.time * 47)) : 0) - this.flash.intensity) * Math.min(1, dt * 18);
+    this.flash.intensity += ((this.flashOn ? 36 * (0.97 + 0.03 * Math.sin(this.stats.time * 47)) : 0) - this.flash.intensity) * Math.min(1, dt * 18);
     // stealth: how visible the player is to robot optics
     const lum = world ? world.luminanceAt(this.pos.x, this.pos.z) : 1;
     this.visibility = clamp(0.3 + lum * 1.1, 0.3, 1) * (this.crouching ? 0.62 : 1) + (this.flashOn ? 0.22 : 0) + (this.sprinting ? 0.1 : 0);
@@ -182,8 +183,9 @@ export class Player {
   center(out) { return out.set(this.pos.x, this.pos.y + this.height * 0.55, this.pos.z); }
 
   damage(amount, from) {
-    if (this.dead || this.game.invulnerable) return;
+    if (this.dead) return;
     amount *= 1 - this.inv.upgrades.armor * 0.12;
+    if (this.game.invulnerable) { this.stats.damageTaken += amount; return; }
     this.sinceHit = 0; this.stats.damageTaken += amount;
     const game = this.game;
     if (this.shield > 0) {

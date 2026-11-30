@@ -41,13 +41,13 @@ export class Backdrop {
       return;
     }
     const e = this.ending; if (!e) return; e.t += dt;
-    const d = 46 + e.t * 34 + e.t * e.t * 3;
+    const d = 105 + e.t * 30 + e.t * e.t * 3;
     this.pod.position.copy(this.dir).multiplyScalar(d); this.pod.lookAt(this.dir.clone().multiplyScalar(d + 10)); this.pod.rotation.z += Math.sin(e.t * 0.7) * 0.004;
     this.trail.scale.setScalar(8 + Math.sin(t * 40) * 1.5);
     const side = new THREE.Vector3().crossVectors(this.dir, new THREE.Vector3(0, 1, 0)).normalize();
-    cam.position.copy(this.dir).multiplyScalar(d + 15).addScaledVector(side, 6.5).add(new THREE.Vector3(0, 3.2, 0));
+    cam.position.copy(this.dir).multiplyScalar(d + 13).addScaledVector(side, 5.5).add(new THREE.Vector3(0, 2.6, 0));
     const shake = e.blown ? Math.max(0, 1 - (e.t - 6.2) / 2.5) * 0.6 : 0;
-    cam.lookAt(this.dir.clone().multiplyScalar(d * 0.35).add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)));
+    cam.lookAt(this.dir.clone().multiplyScalar(d * 0.5).addScaledVector(side, -3).add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)));
     if (!e.blown && e.t > e.next) {
       e.next = e.t + 0.12 + Math.random() * 0.4;
       const p = new THREE.Vector3((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 150, (Math.random() - 0.5) * 90).applyEuler(this.station.rotation);

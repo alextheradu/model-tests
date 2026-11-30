@@ -24,10 +24,12 @@ export class UI {
     $('#seed').addEventListener('keydown', (e) => e.stopPropagation());
     this.bindSettings();
     addEventListener('keydown', (e) => {
+      if ((e.code === 'Tab' && this.overlay === 'inventory') || (e.code === 'KeyM' && this.overlay === 'map')) { e.preventDefault(); game.closeOverlay(); return; }
       if (e.code !== 'Escape') return;
       if (this.overlay === 'terminal') this.closeTerminal(); else if (this.overlay === 'inventory' || this.overlay === 'map') game.closeOverlay();
       else if (this.current === 'settings' || this.current === 'controls') this.show(this.back);
       else if (this.current === 'pause') game.resume();
+      else if (game.state === 'playing') game.pause();
     });
   }
   show(name) { this.current = name; for (const s of SCREENS) $('#' + s).classList.toggle('hidden', s !== name); if (name === 'menu') this.refreshMenu(); }

@@ -245,6 +245,7 @@ class Generator extends Interactable {
   update(dt) {
     const tgt = this.world.power ? 9 : this.cells >= 2 ? 0.6 : 0;
     this.speed += (tgt - this.speed) * Math.min(1, dt * 0.8); this.spin += this.speed * dt;
+    if (this.speed > 2) this.world.game.audio.loop('m-gen', this.pos, 'machine'); else this.world.game.audio.stopLoop('m-gen');
     this.rotors[0].rotation.x = this.spin; this.rotors[1].rotation.x = -this.spin;
   }
   save() { return { cells: this.cells }; }
@@ -386,6 +387,7 @@ export class ReactorCore {
   }
   update(dt) {
     this.t += dt; const tgt = this.ignited ? 1 : 0.12; this.power += (tgt - this.power) * Math.min(1, dt * 0.5);
+    if (this.ignited) this.world.game.audio.loop('m-reactor', { x: this.d.x, y: 3, z: this.d.z }, 'reactor');
     this.uniforms.uTime.value = this.t; this.uniforms.uPower.value = this.power;
     this.rings.forEach((g, i) => { g.rotation.y += dt * (0.2 + this.power * 2.2) * (i % 2 ? -1 : 1); g.rotation.x = Math.sin(this.t * 0.4 + i * 2) * 0.22 * (0.3 + this.power); g.rotation.z = Math.cos(this.t * 0.33 + i) * 0.18 * (0.3 + this.power); });
   }

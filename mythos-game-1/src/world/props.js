@@ -216,14 +216,16 @@ export const PROPS = {
     light: { color: 0xff60d0, intensity: 0.4, radius: 5, y: 1.8 },
     build(k, v) {
       k.box(2.9, 0.7, 0.9, 0, 0.35, 0, 'hull', { color: 0xb7bcc4 }); k.box(2.7, 0.06, 0.7, 0, 0.71, 0, 'matte', { color: 0x2a2019 });
-      for (let i = 0; i < 11; i++) {
-        const r = Math.abs(Math.sin((v + 1) * 31.3 + i * 17.17) * 4375.85) % 1, x = -1.25 + i * 0.25, z = (r - 0.5) * 0.4;
-        const hh = 0.3 + r * 0.5; k.cyl(0.015, hh, x, 0.74 + hh / 2, z, 'matte', { seg: 5, color: 0x2f6b2c });
-        k.sph(0.12 + r * 0.1, x, 0.76 + hh, z, 'matte', { seg: 7, sy: 0.7, color: r > 0.6 ? 0x3f8f3a : 0x2b6e3a });
-        if (r > 0.7) k.sph(0.045, x + 0.08, 0.8 + hh, z + 0.05, 'glow', { seg: 6, color: v ? 0xffd040 : 0xff5a8a });
+      for (let i = 0; i < 16; i++) {
+        const r = Math.abs(Math.sin((v + 1) * 31.3 + i * 17.17) * 4375.85) % 1, q = (r * 7.3) % 1, x = -1.3 + i * 0.172, z = (q - 0.5) * 0.5;
+        const hh = 0.12 + r * 0.42, g1 = [0x2f6b2c, 0x3f8f3a, 0x2b6e3a, 0x4a9a44][i % 4];
+        k.cyl(0.012, hh, x, 0.74 + hh / 2, z, 'matte', { seg: 4, color: 0x2a5a26 });
+        // leafy crown: a few flattened, tilted blades instead of one ball
+        for (let l = 0; l < 3; l++) { const a = l * 2.1 + r * 6; k.sph(0.09 + q * 0.05, x + Math.cos(a) * 0.06, 0.75 + hh + l * 0.03, z + Math.sin(a) * 0.06, 'matte', { seg: 6, sy: 0.28, sz: 0.55, ry: a, rz: 0.5, color: g1 }); }
+        if (r > 0.72) k.sph(0.03, x, 0.83 + hh, z, 'glow', { seg: 5, color: v ? 0xffd040 : 0xff5a8a });
       }
       for (const x of [-1.4, 1.4]) k.cyl(0.03, 1.4, x, 1.2, 0, 'dark', { seg: 6 });
-      k.box(2.9, 0.08, 0.3, 0, 1.92, 0, 'dark'); k.box(2.7, 0.02, 0.18, 0, 1.87, 0, 'glow', { color: 0xff50c8 });
+      k.box(2.9, 0.07, 0.22, 0, 1.92, 0, 'dark'); k.box(2.7, 0.015, 0.08, 0, 1.88, 0, 'glow', { color: 0xb03a90 });
     },
   },
   medbed: {
