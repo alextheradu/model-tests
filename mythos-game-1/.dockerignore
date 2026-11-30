@@ -1,0 +1,8 @@
+node_modules
+tools
+.git
+.gitignore
+*.md
+*.log
+Dockerfile
+.dockerignore

@@ -8,5 +8,8 @@
     "start": "node server.js",
     "test": "node tools/smoke-test.mjs"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
 }

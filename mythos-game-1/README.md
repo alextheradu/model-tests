@@ -19,9 +19,34 @@ Everything is generated at runtime: station layouts, 3D models, PBR textures, li
 npm start
 ```
 
-Then open http://localhost:8080. Any static file server works too (for example `python3 -m http.server`); there is no build step and no dependency to install, because Three.js is vendored under `vendor/three`.
+Then open http://localhost:3000 (`PORT=8080 npm start` or `node server.js 8080` picks another port). Any static file server works too (for example `python3 -m http.server`); there is no build step and no dependency to install, because Three.js is vendored under `vendor/three`.
 
 A browser with WebGL2 is required. Chrome, Edge and Firefox on a machine with a discrete or recent integrated GPU are the target.
+
+## Deploy
+
+The folder is self-contained, so point a platform at `mythos-game-1/` and it runs.
+
+**Dokploy**
+
+1. Create an Application and pick the GitHub repo and branch.
+2. Set **Build Path** to `/mythos-game-1`.
+3. Set **Build Type** to `Dockerfile`, with Docker File `Dockerfile`. Leave the context path empty.
+4. Add a domain with container port **3000**.
+
+Nixpacks and Railpack also work without changes: they detect `package.json`, run `npm start`, and the server listens on 3000 unless `PORT` says otherwise. The Static build type works too, since the site is plain files.
+
+**Docker**
+
+```bash
+docker build -t echo-protocol .
+```
+
+```bash
+docker run --rm -p 3000:3000 echo-protocol
+```
+
+The image runs as a non-root user, serves only the site files (`index.html`, `src/`, `styles/`, `vendor/`, `docs/`), gzips text assets and answers `GET /healthz` for health checks. Saves live in the player's browser, so the container is stateless and needs no volume.
 
 ## Controls
 
@@ -97,7 +122,7 @@ A few design notes for the curious:
 npm test            # optional: needs Playwright installed
 ```
 
-`tools/smoke-test.mjs` boots the game in headless Chromium and lets an autopilot (`tools/bot.js`) play all four decks through to the ending. The bot drives the real input layer and steps the simulation directly, so it exercises collision, doors, crawlways, pathfinding, combat, objectives, the boss and the extraction sequence. Pass a seed as the first argument to test a specific station. `tools/screenshot.mjs <deck> <seed> <roomType>` captures a room for visual checks.
+`tools/smoke-test.mjs` boots the game in headless Chromium and lets an autopilot (`tools/bot.js`) play all four decks through to the ending. The bot drives the real input layer and steps the simulation directly, so it exercises collision, doors, crawlways, pathfinding, combat, objectives, the boss and the extraction sequence. Pass a seed as the first argument to test a specific station, and set `BASE_URL=https://your-deployment` to run it against a live deployment instead of a local server. `tools/screenshot.mjs <deck> <seed> <roomType>` captures a room for visual checks.
 
 ## Credits
 
