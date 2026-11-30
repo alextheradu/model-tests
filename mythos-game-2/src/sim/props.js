@@ -1,0 +1,138 @@
+// Prop collision table (shared by client and server). Visual builders for the
+// same keys live in src/view/props.js.
+//   s: default size [w, h, d] in metres (w along local X, d along local Z)
+//   m: sim material (penetration / footsteps / impact fx)
+//   c: optional (w,h,d,opts) => [[x0,y0,z0,x1,y1,z1, flags?, mat?], ...] local collider boxes
+//   f: collider flags override, nc: no collision (decor)
+// Local space: origin at the footprint centre on the floor, "front" faces +Z.
+// Default flags: solid + bullet; things taller than 1.25 m also block vision.
+import { F_SOLID, F_BULLET, F_VISION, F_ALL } from './world.js';
+void F_VISION;
+
+const SB = F_SOLID | F_BULLET;
+const top = (t = 0.06) => (w, h, d) => [[-w / 2, h - t, -d / 2, w / 2, h, d / 2]];
+const legsTop = top(0.07);
+
+export const PROPS = {
+  // --- living
+  sofa: { s: [2.2, 0.85, 0.95], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2], [-w / 2, 0.45, -d / 2, w / 2, h, -d / 2 + 0.25]] },
+  armchair: { s: [0.9, 0.85, 0.9], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2], [-w / 2, 0.45, -d / 2, w / 2, h, -d / 2 + 0.22]] },
+  coffee_table: { s: [1.2, 0.42, 0.7], m: 'wood' },
+  side_table: { s: [0.5, 0.55, 0.5], m: 'wood' },
+  tv_stand: { s: [1.8, 0.5, 0.45], m: 'wood' },
+  tv: { s: [1.4, 0.82, 0.07], m: 'electronics', f: SB },
+  bookshelf: { s: [1.0, 2.0, 0.35], m: 'wood' },
+  rug: { s: [2.4, 0.015, 1.7], nc: true },
+  floor_lamp: { s: [0.4, 1.65, 0.4], m: 'thinmetal', c: () => [[-0.05, 0, -0.05, 0.05, 1.5, 0.05, F_SOLID]] },
+  table_lamp: { s: [0.28, 0.5, 0.28], nc: true },
+  fireplace: { s: [1.8, 1.3, 0.5], m: 'stone' },
+  plant: { s: [0.55, 1.4, 0.55], m: 'wood', c: () => [[-0.2, 0, -0.2, 0.2, 0.45, 0.2, SB]] },
+  plant_small: { s: [0.3, 0.45, 0.3], nc: true },
+  painting: { s: [1.0, 0.7, 0.04], nc: true },
+  curtain: { s: [1.4, 2.4, 0.1], nc: true },
+  wall_clock: { s: [0.35, 0.35, 0.05], nc: true },
+  books: { s: [0.3, 0.22, 0.2], nc: true },
+  piano: { s: [1.5, 1.0, 1.6], m: 'wood' },
+  // --- dining / kitchen
+  table: { s: [1.6, 0.76, 0.9], m: 'wood', c: legsTop },
+  dining_table: { s: [2.0, 0.76, 1.0], m: 'wood', c: legsTop },
+  chair: { s: [0.45, 0.9, 0.5], m: 'wood', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.47, d / 2]] },
+  kitchen_counter: { s: [2.0, 0.92, 0.62], m: 'wood' },
+  kitchen_island: { s: [2.2, 0.92, 0.95], m: 'wood' },
+  kitchen_upper: { s: [2.0, 0.7, 0.35], m: 'wood' },
+  fridge: { s: [0.9, 1.85, 0.75], m: 'metal' },
+  stove: { s: [0.76, 0.92, 0.62], m: 'metal' },
+  range_hood: { s: [0.9, 0.55, 0.5], nc: true },
+  bar_stool: { s: [0.4, 0.75, 0.4], m: 'thinmetal', c: (w, h, d) => [[-0.17, 0, -0.17, 0.17, h, 0.17]] },
+  kitchen_clutter: { s: [0.6, 0.3, 0.4], nc: true },
+  // --- bedroom
+  bed_double: { s: [1.7, 0.6, 2.1], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, h, d / 2], [-w / 2, h, -d / 2, w / 2, 1.1, -d / 2 + 0.1]] },
+  bed_single: { s: [1.0, 0.55, 2.0], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, h, d / 2], [-w / 2, h, -d / 2, w / 2, 1.0, -d / 2 + 0.1]] },
+  nightstand: { s: [0.5, 0.55, 0.42], m: 'wood' },
+  wardrobe: { s: [1.6, 2.1, 0.6], m: 'wood' },
+  dresser: { s: [1.2, 0.85, 0.5], m: 'wood' },
+  desk: { s: [1.5, 0.75, 0.7], m: 'wood', c: (w, h, d) => [[-w / 2, h - 0.06, -d / 2, w / 2, h, d / 2], [-w / 2, 0, -d / 2, -w / 2 + 0.42, h - 0.06, d / 2]] },
+  office_chair: { s: [0.62, 1.05, 0.62], m: 'fabric', c: (w, h, d) => [[-0.25, 0, -0.25, 0.25, 0.5, 0.25]] },
+  monitor: { s: [0.6, 0.42, 0.18], nc: true },
+  laptop: { s: [0.34, 0.22, 0.24], nc: true },
+  // --- bathroom
+  toilet: { s: [0.4, 0.78, 0.68], m: 'tile' },
+  bathtub: { s: [0.8, 0.58, 1.7], m: 'tile' },
+  shower: { s: [0.9, 2.1, 0.9], m: 'glass', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.08, d / 2]] },
+  vanity: { s: [1.0, 0.86, 0.5], m: 'wood' },
+  mirror: { s: [0.8, 0.9, 0.03], nc: true },
+  towel_rack: { s: [0.6, 0.5, 0.1], nc: true },
+  // --- office / tech
+  file_cabinet: { s: [0.47, 1.3, 0.6], m: 'thinmetal' },
+  server_rack: { s: [0.6, 2.0, 0.9], m: 'metal' },
+  safe: { s: [0.6, 0.9, 0.6], m: 'metal' },
+  whiteboard: { s: [1.8, 1.1, 0.04], nc: true },
+  printer: { s: [0.5, 0.4, 0.45], m: 'electronics' },
+  relay_core: { s: [0.9, 1.15, 0.6], m: 'metal' },
+  // --- garage / basement / storage
+  car: { s: [1.95, 1.3, 4.6], m: 'metal' },
+  workbench: { s: [1.8, 0.9, 0.65], m: 'wood' },
+  tool_chest: { s: [0.7, 1.0, 0.45], m: 'thinmetal' },
+  shelf_metal: { s: [1.2, 1.9, 0.45], m: 'thinmetal' },
+  crate: { s: [0.8, 0.8, 0.8], m: 'wood' },
+  cardboard_box: { s: [0.5, 0.4, 0.4], m: 'fabric' },
+  barrel: { s: [0.6, 0.9, 0.6], m: 'thinmetal' },
+  tires: { s: [0.65, 0.66, 0.65], m: 'fabric' },
+  pallet: { s: [1.2, 0.15, 1.0], m: 'wood' },
+  washer: { s: [0.6, 0.85, 0.6], m: 'metal' },
+  water_heater: { s: [0.55, 1.5, 0.55], m: 'metal' },
+  wine_rack: { s: [1.0, 1.8, 0.35], m: 'wood' },
+  pool_table: { s: [2.5, 0.8, 1.4], m: 'wood' },
+  bar_counter: { s: [2.2, 1.05, 0.6], m: 'wood' },
+  gym_bench: { s: [0.6, 0.5, 1.3], m: 'thinmetal' },
+  weight_rack: { s: [1.2, 1.0, 0.5], m: 'metal' },
+  treadmill: { s: [0.8, 1.3, 1.8], m: 'thinmetal', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.25, d / 2], [-w / 2, 0.25, -d / 2, w / 2, h, -d / 2 + 0.2]] },
+  pipes: { s: [3.0, 0.3, 0.3], nc: true },
+  duct: { s: [3.0, 0.4, 0.5], nc: true },
+  // --- exterior
+  tree: { s: [4.0, 6.5, 4.0], m: 'wood', c: () => [[-0.22, 0, -0.22, 0.22, 3.2, 0.22, F_ALL]] },
+  bush: { s: [1.1, 0.9, 1.1], m: 'fabric', f: F_SOLID },
+  hedge: { s: [3.0, 1.3, 0.7], m: 'fabric', f: F_SOLID | F_VISION },
+  planter: { s: [1.2, 0.55, 0.5], m: 'concrete' },
+  patio_table: { s: [1.0, 0.72, 1.0], m: 'thinmetal', c: legsTop },
+  patio_chair: { s: [0.6, 0.8, 0.6], m: 'thinmetal', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.42, d / 2]] },
+  lounger: { s: [0.7, 0.4, 1.9], m: 'fabric' },
+  umbrella: { s: [2.4, 2.4, 2.4], m: 'thinmetal', c: () => [[-0.04, 0, -0.04, 0.04, 2.2, 0.04, F_SOLID]] },
+  bbq: { s: [1.2, 1.1, 0.6], m: 'metal' },
+  ac_unit: { s: [0.9, 0.85, 0.9], m: 'metal' },
+  fence: { s: [3.0, 1.7, 0.08], m: 'wood' },
+  lamp_post: { s: [0.2, 3.2, 0.2], m: 'metal', c: () => [[-0.07, 0, -0.07, 0.07, 3.0, 0.07]] },
+  trash_bin: { s: [0.6, 1.05, 0.7], m: 'thinmetal' },
+  skylight: { s: [1.4, 0.3, 1.4], m: 'glass', f: SB },
+  chimney: { s: [0.9, 1.3, 0.9], m: 'brick' },
+  solar_panel: { s: [1.7, 0.35, 1.05], m: 'thinmetal', f: SB },
+  satellite_dish: { s: [0.8, 0.9, 0.8], nc: true },
+  vent_pipe: { s: [0.3, 0.6, 0.3], m: 'thinmetal', f: SB },
+  railing: { s: [3.0, 1.05, 0.06], m: 'thinmetal', f: F_SOLID },
+  railing_glass: { s: [3.0, 1.05, 0.04], m: 'glass', f: F_SOLID },
+  mailbox: { s: [0.3, 1.1, 0.4], m: 'thinmetal', f: SB },
+  // --- training facility
+  bench_rest: { s: [1.3, 0.95, 0.6], m: 'wood' },
+  ammo_crate: { s: [0.6, 0.3, 0.35], m: 'thinmetal' },
+  range_divider: { s: [0.06, 2.0, 1.3], m: 'thinmetal' },
+  locker: { s: [0.4, 1.9, 0.5], m: 'thinmetal' },
+  gun_rack: { s: [1.8, 1.9, 0.3], m: 'thinmetal' },
+  sandbag: { s: [0.9, 0.6, 0.5], m: 'fabric', f: SB },
+  barrier: { s: [2.0, 0.85, 0.55], m: 'concrete', f: SB },
+  cone: { s: [0.3, 0.5, 0.3], nc: true },
+  // --- glTF models (visual from public/assets/models, see view/props.js PROP_MODELS)
+  m_sofa_velvet: { s: [2.0, 0.8, 0.9], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2], [-w / 2, 0.45, -d / 2, w / 2, h, -d / 2 + 0.25]] },
+  m_sofa_leather: { s: [2.0, 0.8, 0.9], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2], [-w / 2, 0.45, -d / 2, w / 2, h, -d / 2 + 0.25]] },
+  m_chair_sheen: { s: [0.7, 0.9, 0.7], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2]] },
+  m_chair_damask: { s: [0.7, 0.9, 0.7], m: 'fabric', c: (w, h, d) => [[-w / 2, 0, -d / 2, w / 2, 0.45, d / 2]] },
+  m_pouf: { s: [0.6, 0.4, 0.6], m: 'fabric' },
+  m_plant: { s: [0.5, 0.8, 0.5], nc: true },
+  m_vase: { s: [0.25, 0.5, 0.25], nc: true },
+  m_candle: { s: [0.15, 0.3, 0.15], nc: true },
+  m_lantern: { s: [0.3, 0.6, 0.3], nc: true },
+  m_boombox: { s: [0.5, 0.3, 0.2], nc: true },
+  m_bottle: { s: [0.1, 0.26, 0.1], nc: true },
+  m_cone: { s: [0.35, 0.6, 0.35], nc: true },
+  m_car: { s: [1.95, 1.3, 4.6], m: 'metal' },
+  m_fridge: { s: [1.2, 2.0, 0.8], m: 'metal' },
+};
