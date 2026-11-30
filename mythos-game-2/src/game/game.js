@@ -44,6 +44,7 @@ export class Game {
     const sim = this.sim = new Sim(mapDef.build, { seed: cfg.seed });
     sim.initNav();
     this.mapView = new MapView(engine, sim, app.materials, app.assets);
+    this.mapView.bakeCache = this.bakeCache || null;
     await this.mapView.build((p, label) => onProgress(0.05 + p * 0.85, label === 'LIGHTING' ? 'BAKING LIGHT' : label));
     const lightAt = (x, y, z) => this.mapView.lightAt(x, y, z);
     this.fx = new FX(engine, app.materials, sim, engine.quality, lightAt);

@@ -49,11 +49,18 @@ export class MapView {
     const meshes = [...this.staticGroup.children.filter(m => !m.userData.noBake), ...this.surfaces.group.children];
     const units = new Map(); for (const m of this.staticGroup.children) units.set(m, batch.units);
     const t0 = performance.now();
-    const gen = this.baker.bakeMeshes(meshes, units);
-    for (; ;) {
-      const r = gen.next(); if (r.done) break;
-      onProgress(0.25 + 0.72 * r.value, 'LIGHTING');
-      await new Promise(res => setTimeout(res, 0));
+    // baked light is cached per map for the session: reloading the same map is much faster
+    const cache = this.bakeCache && this.bakeCache[map.id || map.name];
+    if (cache && cache.length === meshes.length && cache.every((a, i) => a.length === meshes[i].geometry.attributes.aBake.array.length)) {
+      meshes.forEach((m, i) => { m.geometry.attributes.aBake.array.set(cache[i]); m.geometry.attributes.aBake.needsUpdate = true; });
+    } else {
+      const gen = this.baker.bakeMeshes(meshes, units);
+      for (; ;) {
+        const r = gen.next(); if (r.done) break;
+        onProgress(0.25 + 0.72 * r.value, 'LIGHTING');
+        await new Promise(res => setTimeout(res, 0));
+      }
+      if (this.bakeCache) this.bakeCache[map.id || map.name] = meshes.map(m => m.geometry.attributes.aBake.array.slice());
     }
     this.bakeMs = performance.now() - t0;
     for (const o of this.dynamicLit) this._lightObject(o);
