@@ -1,0 +1,15 @@
+{
+  "name": "echo-protocol",
+  "version": "1.0.0",
+  "description": "ECHO PROTOCOL: a procedural first-person sci-fi survival shooter that runs entirely in the browser.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/smoke-test.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
