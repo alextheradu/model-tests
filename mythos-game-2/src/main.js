@@ -46,7 +46,8 @@ class App {
     fit(); window.addEventListener('resize', fit);
     this.perf.setVisible(this.settings.data.perfOverlay);
     this.settings.onChange((w) => { if (w === 'graphics') this.applyGraphics(); else if (w === 'audio') this.applyAudio(); else if (w === 'perf') this.perf.setVisible(this.settings.data.perfOverlay); });
-    this.input.onLockChange = (locked) => this.onLock(locked);
+    this.input.onLockChange = (locked, error) => this.onLock(locked, error);
+    this.canvas.addEventListener('mousedown', () => { if (this.state === 'game' && this.ui.screen === 'none' && !this.input.locked) this.input.lock(); });
     window.addEventListener('keydown', (e) => { if (e.code === 'F3') { this.settings.data.perfOverlay = !this.settings.data.perfOverlay; this.settings.changed('perf'); } });
     const first = () => { this.audio.init().then(() => { this.applyAudio(); if (this.state === 'menu') this.audio.music('menu'); }); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
     window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
@@ -140,7 +141,8 @@ class App {
   resume() {
     if (this.state !== 'game' || !this.game) return;
     if (this.game.match && this.game.match.phase === 'pick' && (this.lastCfg.mode === 'match' || this.lastCfg.mode === 'mp') && !this.game.match.playerReady && this.game.local) { this.ui.show('pick'); return; }
-    this.ui.show('none'); this.game.setPaused(false);
+    if (this.input.synthetic) { this.ui.show('none'); this.game.setPaused(false); }
+    this._wantLock = performance.now();
     this.input.lock();
   }
 
@@ -151,8 +153,13 @@ class App {
     else this.ui.show('main');
   }
 
-  onLock(locked) {
+  onLock(locked, error) {
     if (this.state !== 'game' || !this.game) return;
+    if (error) {
+      // browsers refuse a new pointer lock for about a second after Esc: ask for another click
+      if (this.ui.screen === 'none' || this.ui.screen === 'pause' || this.ui.screen === 'click') { this.ui.show('click', {}); this.ui.toast('CLICK AGAIN TO CAPTURE THE MOUSE', 1800); }
+      return;
+    }
     if (!locked) {
       if (this.ui.screen === 'none') { this.ui.show('pause'); if (!this.game.net) this.game.setPaused(true); this.audio.ui('back'); }
     } else { this.ui.show('none'); this.game.setPaused(false); }
@@ -160,7 +167,7 @@ class App {
 
   // round start operator pick (match mode)
   onPick() { if (this.state !== 'game') return; this.input.unlock(); this.ui.show('pick'); }
-  pickReady() { const g = this.game; g.applyPrefs(); g.match.ready(); this.ui.show('none'); this.input.lock(); }
+  pickReady() { const g = this.game; g.applyPrefs(); g.match.ready(); this.ui.show('click', {}); this.resume(); }
   afterPick() { if (this.state === 'game' && this.ui.screen === 'pick') { this.ui.show('click', {}); if (this.input.synthetic) this.resume(); } }
   onRoundStart(g) {
     // attackers begin the preparation phase in their drone

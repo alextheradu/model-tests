@@ -58,6 +58,9 @@ export class Game {
     await this._setupMode(cfg);
     sim.world.events.length = 0;
     this.audio.ambience(cfg.map === 'range' ? 'range' : 'villa');
+    onProgress(0.97, 'COMPILING SHADERS');
+    await new Promise(r => setTimeout(r, 20));
+    engine.prewarm();
     this.loaded = true;
     onProgress(1, 'READY');
   }

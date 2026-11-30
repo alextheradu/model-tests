@@ -135,7 +135,7 @@ export class GeoBatch {
       const def = MATDEFS[b.mat] || {};
       if (def.glass) {
         const mesh = new THREE.Mesh(this._geometry(b, true), materials.get(b.mat));
-        mesh.userData.zone = b.zone; mesh.userData.units = new Uint32Array(b.unit); mesh.userData.matKey = b.mat; mesh.userData.noBake = true;
+        mesh.userData.zone = b.zone; mesh.userData.units = new Uint32Array(b.unit); mesh.userData.matKey = b.mat;
         mesh.castShadow = false; mesh.receiveShadow = false; mesh.renderOrder = 5; mesh.matrixAutoUpdate = false;
         group.add(mesh);
         continue;

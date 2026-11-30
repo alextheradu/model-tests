@@ -180,6 +180,7 @@ export class Engine {
 
   // Frame-time driven resolution scaling (keeps the target frame rate).
   _dynRes(dtMs) {
+    if (dtMs > 250) return; // loading hitches and tab switches are not performance data
     this.frameAvg += (dtMs - this.frameAvg) * 0.08;
     if (!this.quality.dynRes) return;
     this._dynT += dtMs;
@@ -187,10 +188,16 @@ export class Engine {
     this._dynT = 0;
     const target = 1000 / this.targetFps;
     let s = this.dynScale;
-    if (this.frameAvg > target * 1.12) s = Math.max(0.55, s - (this.frameAvg > target * 1.4 ? 0.1 : 0.05));
+    if (this.frameAvg > target * 1.12) { s = Math.max(0.55, s - (this.frameAvg > target * 1.4 ? 0.1 : 0.05)); this._dynOk = 0; }
     else if (this.frameAvg < target * 0.85) s = Math.min(1, s + 0.05);
+    // with vsync the frame time never drops below the refresh interval, so after a few
+    // steady seconds on target try a step back up (it falls again if the GPU cannot hold it)
+    else if (this.frameAvg < target * 1.05 && s < 1) { this._dynOk = (this._dynOk || 0) + 1; if (this._dynOk >= 6) { this._dynOk = 0; s = Math.min(1, s + 0.05); } }
     if (s !== this.dynScale) { this.dynScale = s; this.resize(); }
   }
+
+  // Compile every shader used by the current scenes up front (avoids hitches on first use).
+  prewarm() { try { this.renderer.compile(this.scene, this.camera); this.renderer.compile(this.viewScene, this.viewCamera); } catch (e) { /* non fatal */ } this.frameAvg = 1000 / this.targetFps; this._dynT = 0; this.dynScale = 1; this.resize(); }
 
   render(dt, rawMs) {
     this.frame++; this.time += dt;
