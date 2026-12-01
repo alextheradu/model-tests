@@ -287,6 +287,9 @@ All of this was run in headless Chromium (Playwright) and Node in the build envi
 | Training facility | Automated | Range statistics, target hits, moving targets, flick and tracking drills, arena bots |
 | Benchmark | Automated | Runs and reports (software renderer numbers above) |
 | Multiplayer | `tools/mp-test.mjs`, two separate browser sessions against the real server | Lobby create and join by code, team switch, ready, start, operator pick, replicated movement with zero prediction error at rest, mirrored reinforcements and entities, holes carved by gunfire identical on both clients, disconnect and reconnect, no console errors |
+| Multiplayer over HTTPS only | The same test with the transport forced to streamed HTTPS, forced to long polling, and with every WebSocket made to fail so the client has to fall back by itself | All three: lobby, match start, replicated movement, identical holes on both clients, disconnect and reconnect over the fallback. Run on one machine, not through a real filtering proxy |
+| Drone and openings | `tools/drone-test.mjs` | Drone hops, climbs all 7 staircases and passes all 17 doors and every doorway from both sides; no damage is dealt in the preparation phase |
+| Teammates | Scripted human attacker in headless matches | Two wingmen stay about 5 m from the human while escorting; contact pings are emitted; with an idle human the four teammates won 5 of 10 matches against five enemies on normal |
 | Real browser input | Playwright mouse and keyboard events, no injection | Click captures the pointer, mouse look turns the view, W moves, the trigger fires, no console errors |
 | Menus | Screenshots of every screen | Rendered and reviewed |
 
