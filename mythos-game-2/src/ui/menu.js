@@ -149,7 +149,7 @@ export class UI {
     const stat = net && net.status ? net.status : 'OFFLINE';
     return `<h2>MULTI<span>PLAYER</span></h2><div class="lead">Private lobbies for up to ten players (5v5). Bots fill empty slots. Requires the BREACHLINE server (npm run server), see README for hosting.</div>
       <div class="card"><h3>IDENTITY</h3>${row('Callsign', `<input type="text" data-i="mp.name" maxlength="14" value="${esc(st.playerName)}">`)}
-      ${row('Server address', `<input type="text" data-i="mp.server" style="width:320px" placeholder="ws://localhost:8080" value="${esc(st.mp.server || '')}">`)}<div class="note">Leave blank to use this page's host on port 8080.</div></div>
+      ${row('Server address', `<input type="text" data-i="mp.server" style="width:320px" placeholder="ws://localhost:8080" value="${esc(st.mp.server || '')}">`)}<div class="note">Leave blank to use the server this page was loaded from.</div></div>
       <div class="card"><h3>LOBBY</h3><div class="row"><button class="btn primary" data-a="mp:create">CREATE LOBBY</button></div>
       ${row('Join with code', `<input type="text" data-i="mp.code" maxlength="6" style="width:120px;text-transform:uppercase" value="${esc(this.mpCode || '')}"><button class="btn" data-a="mp:join">JOIN</button>`)}
       <div class="note">STATUS: ${esc(stat)}</div></div>`;
