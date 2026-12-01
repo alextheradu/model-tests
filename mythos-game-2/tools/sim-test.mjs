@@ -1,9 +1,10 @@
 // Headless bot-vs-bot match: validates rules, AI, nav and destruction end to end.
 import { Sim } from '../src/sim/sim.js';
 import { Match } from '../src/sim/match.js';
-import { buildVilla } from '../src/sim/maps/villa.js';
+import { MAPS, mapId } from '../src/sim/maps/index.js';
+const buildMap = MAPS[mapId(process.env.MAP)].build; // MAP=lodge node tools/...
 const seed = +(process.argv[2] || 7), diff = process.argv[3] || 'normal';
-const sim = new Sim(buildVilla, { seed });
+const sim = new Sim(buildMap, { seed });
 sim.initNav();
 const m = new Match(sim, { pickTime: 0, prepTime: 25, postTime: 2, difficulty: diff, winRounds: +(process.argv[4] || 3) });
 m.fillBots(); m.start();

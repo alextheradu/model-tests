@@ -165,6 +165,7 @@ export class MapBuilder {
   // Straight stair flight filling the rectangle. dir: 0 climbs toward +x, 1 -x, 2 +z, 3 -z.
   stairs(x0, z0, x1, z1, yBottom, yTop, dir, mat = 'concrete', o = {}) {
     const run = dir < 2 ? x1 - x0 : z1 - z0;
+    (this.map.stairs || (this.map.stairs = [])).push({ x0, z0, x1, z1, yBottom, yTop, dir, open: !!o.open }); // kept for tools/drone-test.mjs
     const n = Math.max(2, Math.round((yTop - yBottom) / 0.18));
     const rise = (yTop - yBottom) / n, tread = run / n;
     for (let i = 0; i < n; i++) {

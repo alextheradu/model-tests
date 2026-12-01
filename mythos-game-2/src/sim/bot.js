@@ -13,20 +13,28 @@ export const DIFFICULTY = {
   expert: { label: 'EXPERT', react: 0.22, aimErr: 1.9, turn: 13.0, fov: 0.2, hear: 1.15, memory: 14, burst: 1.0, head: 0.3, gadget: 0.85, think: 0.2, push: 0.9, spread: 0.25 },
 };
 
+// Bots that fight alongside a human are a notch sharper than the selected difficulty,
+// so the player's squad pulls its weight instead of being carried.
+export const ALLY = {};
+for (const k in DIFFICULTY) { const d = DIFFICULTY[k]; ALLY[k] = { ...d, react: d.react * 0.9, aimErr: d.aimErr * 0.88, turn: d.turn * 1.1, hear: Math.max(d.hear, 0.95), memory: d.memory + 3, burst: Math.min(1, d.burst + 0.05), head: d.head + 0.02, gadget: Math.min(1, d.gadget + 0.2), think: d.think * 0.8, spread: d.spread * 0.9 }; }
+
 const E = { x: 0, y: 0, z: 0 };
 function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 function yawTo(dx, dz) { return Math.atan2(-dx, -dz); }
 
 export class Brain {
   constructor(sim, s, diff = 'normal') {
-    this.s = s; this.setDifficulty(diff);
+    this.s = s; this.sim = sim; this.ally = false; this.setDifficulty(diff);
     this.seed = (s.id * 7919 + 13) | 0;
     this.reset();
   }
-  setDifficulty(d) { this.diffKey = DIFFICULTY[d] ? d : 'normal'; this.d = DIFFICULTY[this.diffKey]; }
+  setDifficulty(d) { this.diffKey = DIFFICULTY[d] ? d : 'normal'; this.d = (this.ally ? ALLY : DIFFICULTY)[this.diffKey]; }
+  // is there a human on this bot's team? (re-checked every round and whenever the brain is reset)
+  refreshAlly() { const s = this.s, sim = this.sim; this.ally = !!(sim && sim.soldiers.some(v => v !== s && !v.isBot && v.team === s.team)); this.d = (this.ally ? ALLY : DIFFICULTY)[this.diffKey]; }
 
   reset() {
     const s = this.s;
+    this.refreshAlly(); this.leader = null; this.escT = 0; this.escMoving = false; this.calloutT = 0;
     this.target = null; this.seen = new Map(); this.lkp = null; this.lastSeenT = -99; this.acqT = 0;
     this.heard = null; this.alert = 0;
     this.goal = null; this.path = null; this.pi = 0; this.repathT = 0; this.navVer = -1; this.destNode = -1;
@@ -77,7 +85,11 @@ export class Brain {
       this.seen.set(v.id, acc);
     }
     if (best) {
-      if (this.target !== best) { this.acqT = now; this.burstN = 0; }
+      if (this.target !== best) {
+        this.acqT = now; this.burstN = 0;
+        // call the contact out for human team mates (a ping at the enemy's position)
+        if (this.ally && now > this.calloutT) { this.calloutT = now + 5; sim.world.emit('ping', { id: s.id, x: best.x, y: best.y + best.height * 0.7, z: best.z, hit: false, callout: true }); }
+      }
       this.target = best; this.lastSeenT = now; this.alert = Math.max(this.alert, 8);
       this.lkp = this.lkp || { x: 0, y: 0, z: 0, t: 0 }; this.lkp.x = best.x; this.lkp.y = best.y; this.lkp.z = best.z; this.lkp.t = now; this.lkp.id = best.id;
     } else if (this.target) {
@@ -231,9 +243,12 @@ export class Brain {
     }
     // ---- attackers
     if (phase === 'prep') { this.goal = { type: 'idle' }; return; }
-    if (!m.cfg.respawn && m.cfg.roundTime - m.timer < 2 + this.squad * 5 + (s.id % 3)) { this.goal = { type: 'idle' }; return; }
     if (sp.planted) { this.goal = { type: 'guard', x: sp.x, y: sp.y, z: sp.z }; return; }
     const inSite = m.inSite(s.x, s.y, s.z);
+    // wingmen move with their human leader until the clock forces the issue
+    const L = this.leader;
+    if (L && L.alive && !L.isBot && !inSite && (m.cfg.respawn || m.timer > 70)) { this.goal = { type: 'escort', leader: L }; return; }
+    if (!m.cfg.respawn && m.cfg.roundTime - m.timer < 2 + this.squad * 5 + (s.id % 3)) { this.goal = { type: 'idle' }; return; }
     if (inSite) {
       // plant when the room looks clear (or time is short), otherwise cover
       let planter = null; for (const v of sim.soldiers) if (v.team === 0 && v.alive && v.useKind === 'plant') planter = v;
@@ -271,7 +286,8 @@ export class Brain {
     this.thinkT -= dt; if (this.thinkT <= 0) { this.thinkT = d.think; this.think(sim, s); }
     const g = this.goal || { type: 'idle' };
     let lookX = null, lookY = 0, lookZ = 0, careful = false, hurry = false;
-    const tgt = this.target;
+    // soldiers cannot be hurt during the preparation phase, so bots hold fire on them (drones are still fair game)
+    const tgt = m && m.phase === 'prep' ? null : this.target;
     const engaging = !!tgt;
 
     // ---- movement by goal
@@ -308,6 +324,24 @@ export class Brain {
       const rem = this.pathRemaining(sim);
       careful = this.alert > 0 || (g.type === 'assault' && rem < 14) || g.type === 'investigate' || g.type === 'retake';
       hurry = (g.type === 'assault' && rem > 34 && this.alert <= 0) || g.type === 'defuse' || (g.type === 'retake' && rem > 12) || (m && m.phase === 'action' && m.timer < 40 && g.type === 'assault');
+    } else if (g.type === 'escort') {
+      // stay within a few metres of the leader, cover a different angle than they do
+      const L = g.leader, dd = Math.hypot(L.x - s.x, L.z - s.z) + Math.abs(L.y - s.y) * 2;
+      if (!L.alive) { this.goal = null; this.thinkT = 0; }
+      else if (dd > (this.escMoving ? 2.8 : 4.6)) {
+        this.escMoving = true;
+        if (!engaging || dd > 16) {
+          this.escT -= dt;
+          if (this.escT <= 0 || !this.path) { this.escT = 0.4; this.goTo(sim, s, L.x, L.y, L.z, { jitter: 0.1 }); }
+          moving = this.follow(sim, s, dt, cmd);
+        }
+        hurry = dd > 9 && this.alert <= 0; careful = !hurry && (this.alert > 0 || L.stance > 0);
+      } else {
+        this.escMoving = false; this.stop();
+        this.stance = L.stance > 0 || this.alert > 0 ? 1 : 0;
+        if (this.heard && now - this.heard.t < 3.5) { lookX = this.heard.x; lookY = this.heard.y + 1; lookZ = this.heard.z; }
+        else { const yw = L.yaw + (s.id % 2 ? 1 : -1) * (this.squadIdx ? 2.4 : 0.9); lookX = s.x - Math.sin(yw) * 6; lookY = s.y + 1.4; lookZ = s.z - Math.cos(yw) * 6; }
+      }
     } else if (g.type === 'plant') {
       this.stop(); this.stance = 1;
       if (!engaging) this.useHold = true;
@@ -586,5 +620,11 @@ export function assignDefenderRoles(sim, site) {
 export function assignAttackerPlan(sim, site, group) {
   const atk = sim.soldiers.filter(s => s.team === 0 && s.brain);
   atk.forEach((s, i) => { s.brain.reset(); s.brain.role = 'entry'; s.brain.squad = i < Math.ceil(atk.length / 2) ? 0 : 1; });
+  // with humans on the team, the first squad escorts them (two wingmen per human at most) and the second works on its own
+  const humans = sim.soldiers.filter(v => v.team === 0 && !v.isBot && !v.brain);
+  if (humans.length) {
+    const n = new Map();
+    for (const s of atk) { if (s.brain.squad !== 0) continue; const L = humans.reduce((a, b) => ((n.get(a) || 0) <= (n.get(b) || 0) ? a : b)); const k = n.get(L) || 0; if (k >= 2) continue; s.brain.leader = L; s.brain.squadIdx = k; n.set(L, k + 1); }
+  }
   void site; void group;
 }

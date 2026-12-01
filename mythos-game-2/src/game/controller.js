@@ -68,7 +68,7 @@ export class PlayerController {
       if (inp.hit('crouch')) this.stance = this.stance === 1 ? 0 : 1;
       if (!c.toggleCrouch) { if (inp.held('crouch')) this.stance = 1; else if (this.stance === 1 && inp.up('crouch')) this.stance = 0; }
       if (inp.hit('prone')) this.stance = this.stance === 2 ? 0 : 2;
-      if (inp.hit('jump') && this.stance !== 0) { this.stance = this.stance === 2 ? 1 : 0; btn &= ~B.JUMP; }
+      if (inp.hit('jump') && this.stance !== 0 && !inTool) { this.stance = this.stance === 2 ? 1 : 0; btn &= ~B.JUMP; }
       if ((btn & B.SPRINT) && cmd.fwd > 0 && this.stance !== 0 && s.onGround) this.stance = 0;
       // lean
       if (c.toggleLean) { if (inp.hit('leanLeft')) this.leanT = this.leanT === -1 ? 0 : -1; if (inp.hit('leanRight')) this.leanT = this.leanT === 1 ? 0 : 1; }

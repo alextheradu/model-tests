@@ -49,7 +49,8 @@ export function buildVilla(world) {
   pave(-13.9, -8.3, -12.24, -0.5, 'pavers');           // west stair landing strip
   pave(-12.24, 8.24, 12.24, 12, 'pavers');             // back patio
   pave(-4, 12, 7.5, 13.2, 'pavers'); pave(-4, 17.3, 7.5, 18.5, 'pavers'); pave(-4, 13.2, -2.5, 17.3, 'pavers'); pave(6, 13.2, 7.5, 17.3, 'pavers'); // pool deck
-  pave(12.24, -8.24, 15, 8.24, 'gravel', 'gravel');    // east side yard
+  // east side yard, laid around the areaway stairwell (x 12.24..14, z -5.2..0.8) so the basement stair stays open
+  pave(12.24, -8.24, 15, -5.2, 'gravel', 'gravel'); pave(12.24, 0.8, 15, 8.24, 'gravel', 'gravel'); pave(14.0, -5.2, 15, 0.8, 'gravel', 'gravel');
   pave(-27, -23, 27, -22, 'asphalt');                  // street edge
   // pool: sunken basin with water surface
   b.box(-2.5, -0.6, 13.2, 6, -0.12, 17.3, 'water', { sim: 'tile', flags: 1 });

@@ -129,6 +129,17 @@ function spawnDrone(sim, s) {
   return d;
 }
 
+// stair risers are up to about 0.23 m tall, so the drone climbs anything up to this height
+const DRONE_STEP = 0.26;
+// A drone driven into a closed door pushes it open (it swings away from the drone and makes the usual door noise).
+const DQ = [];
+function nudgeDoor(sim, d, axis, dir) {
+  const r = d.half + 0.06, ax = axis === 0 ? dir * r : 0, az = axis === 2 ? dir * r : 0;
+  const n = sim.world.queryBox(Math.min(d.x, d.x + ax) - d.half, d.y + 0.02, Math.min(d.z, d.z + az) - d.half, Math.max(d.x, d.x + ax) + d.half, d.y + d.height, Math.max(d.z, d.z + az) + d.half, F_SOLID, DQ);
+  for (let i = 0; i < n; i++) { const c = DQ[i]; if (c.kind === 'door' && c.ref && !c.ref.open && !c.ref.broken) { sim.toggleDoor(c.ref, d); return true; } }
+  return false;
+}
+
 function stepDrone(sim, d, dt) {
   const w = sim.world, o = d.owner;
   const ctl = o && o.alive && o.tool && o.tool.ref === d;
@@ -136,17 +147,21 @@ function stepDrone(sim, d, dt) {
   let f = 0, r = 0;
   if (ctl && !d.jammed) {
     const cmd = o.cmd; f = cmd.fwd; r = cmd.right; d.yaw = cmd.yaw; d.pitch = Math.max(-0.9, Math.min(0.9, cmd.pitch));
-    if ((cmd.buttons & B.JUMP) && !(o.prevButtons & B.JUMP) && d.onGround) { d.vy = 4.2; d.onGround = false; w.emit('droneJump', { eid: d.eid }); }
-    if ((cmd.buttons & (B.FIRE | B.PING)) && !(o.prevButtons & (B.FIRE | B.PING)) && d.pingCd <= 0) { d.pingCd = 0.6; markFrom(sim, o, d.x, d.y + 0.14, d.z, d.yaw, d.pitch); }
+    // button presses are latched by Sim.stepSoldier (the operator steps before the drone, and on a
+    // server several input packets can arrive between two world ticks)
+    const press = d.press | 0;
+    if ((press & B.JUMP) && d.onGround) { d.vy = 4.4; d.onGround = false; w.emit('droneJump', { eid: d.eid }); }
+    if ((press & (B.FIRE | B.PING)) && d.pingCd <= 0) { d.pingCd = 0.6; markFrom(sim, o, d.x, d.y + 0.14, d.z, d.yaw, d.pitch); }
   }
+  d.press = 0;
   if (d.pingCd > 0) d.pingCd -= dt;
   const sp = 4.4, sy = Math.sin(d.yaw), cy = Math.cos(d.yaw);
   const wx = (-sy * f + cy * r) * sp, wz = (-cy * f - sy * r) * sp;
   const acc = Math.min(1, (d.onGround ? 9 : 1.5) * dt);
   d.vx += (wx - d.vx) * acc; d.vz += (wz - d.vz) * acc;
   const ox = d.x, oz = d.z;
-  if (d.vx !== 0 && moveAxis(w, d, 0, d.vx * dt)) { if (!(d.onGround && tryStep(w, d, 0, d.vx * dt, 0.14))) d.vx = 0; }
-  if (d.vz !== 0 && moveAxis(w, d, 2, d.vz * dt)) { if (!(d.onGround && tryStep(w, d, 2, d.vz * dt, 0.14))) d.vz = 0; }
+  if (d.vx !== 0 && moveAxis(w, d, 0, d.vx * dt)) { if (!(d.onGround && tryStep(w, d, 0, d.vx * dt, DRONE_STEP))) { if (ctl) nudgeDoor(sim, d, 0, Math.sign(d.vx)); d.vx = 0; } }
+  if (d.vz !== 0 && moveAxis(w, d, 2, d.vz * dt)) { if (!(d.onGround && tryStep(w, d, 2, d.vz * dt, DRONE_STEP))) { if (ctl) nudgeDoor(sim, d, 2, Math.sign(d.vz)); d.vz = 0; } }
   d.vy -= 18 * dt;
   if (d.vy > 0) { if (moveAxis(w, d, 1, d.vy * dt)) d.vy = 0; d.onGround = false; }
   else {

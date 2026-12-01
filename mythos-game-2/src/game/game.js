@@ -8,7 +8,7 @@ import { WEAPONS } from '../sim/weapons.js';
 import { OPERATORS } from '../sim/operators.js';
 import { F_VISION, MATS } from '../sim/world.js';
 import { findInteraction } from '../sim/gadgets.js';
-import { buildVilla } from '../sim/maps/villa.js';
+import { MAPS as SIM_MAPS } from '../sim/maps/index.js';
 import { buildRange } from '../sim/maps/range.js';
 import { MapView } from '../view/mapview.js';
 import { FX } from '../view/fx.js';
@@ -19,7 +19,7 @@ import { buildWeaponModel } from '../view/weaponmodels.js';
 import { PlayerController } from './controller.js';
 import { Training } from './training.js';
 
-export const MAPS = { villa: { name: 'HIGHPOINT RESIDENCE', build: buildVilla }, range: { name: 'KILLHOUSE TRAINING FACILITY', build: buildRange } };
+export const MAPS = { ...SIM_MAPS, range: { id: 'range', name: 'KILLHOUSE TRAINING FACILITY', build: buildRange } };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3(), _up = new THREE.Vector3();
 const E = { x: 0, y: 0, z: 0 };
 
@@ -337,7 +337,13 @@ export class Game {
       }
       case 'teleport': { const c = this.chars.get(ev.id); if (c) c.view.onEvent(ev); break; }
       case 'scan': fx.ring(ev.x, ev.y, ev.z, ev.r, 0.9, ev.jammed ? 0xff5040 : 0x55ccff, 0.25); au.play(ev.jammed ? 'jam' : 'scan', { x: ev.x, y: ev.y, z: ev.z }); if (ev.id === pid) { this.viewmodel.onEvent({ type: 'throw', kind: 'scanner' }); hud.notice(ev.jammed ? 'SCANNER JAMMED' : (ev.found ? ev.found + ' CONTACT' + (ev.found > 1 ? 'S' : '') + ' REVEALED' : 'NO CONTACTS')); } break;
-      case 'ping': this.pings.push({ x: ev.x, y: ev.y, z: ev.z, t: 3 }); if (ev.id === pid || (p && sim.soldierById(ev.id) && sim.soldierById(ev.id).team === p.team)) au.play('mark', { vol: ev.hit ? 1 : 0.5 }); break;
+      case 'ping': {
+        // pings (the player's own, drone marks and team mates' contact callouts) are only shown to the pinger's team
+        const by = sim.soldierById(ev.id), mine = ev.id === pid || !!(p && by && by.team === p.team);
+        if (mine || !p) this.pings.push({ x: ev.x, y: ev.y, z: ev.z, t: ev.callout ? 2.2 : 3 });
+        if (mine) au.play('mark', { vol: ev.hit ? 1 : ev.callout ? 0.35 : 0.5 });
+        break;
+      }
       case 'tool': if (ev.id === pid) { au.play(ev.on ? (ev.kind === 'drone' ? 'drone_deploy' : 'cam_switch') : 'switch', {}); } break;
       case 'droneJump': au.play('drone_jump', {}); break;
       case 'entBreak': au.play('gadget_break', { x: ev.x, y: ev.y, z: ev.z }); break;

@@ -17,7 +17,8 @@ import { AudioEngine } from './core/audio.js';
 import { PerfOverlay, Benchmark } from './core/perf.js';
 import { HUD } from './ui/hud.js';
 import { UI } from './ui/menu.js';
-import { Game } from './game/game.js';
+import { Game, MAPS } from './game/game.js';
+import { mapId } from './sim/maps/index.js';
 import { NetClient } from './net/client.js';
 
 const Q = new URLSearchParams(location.search);
@@ -103,10 +104,11 @@ class App {
   async launch(kind) {
     const d = this.settings.data;
     let cfg;
-    if (kind === 'match') cfg = { mode: 'match', map: 'villa', difficulty: d.prefs.difficulty, rounds: d.match.rounds, roundTime: d.match.roundTime, prepTime: d.match.prepTime };
-    else if (kind === 'quick') cfg = { mode: 'quick', map: d.quick.map === 'range' ? 'range' : 'villa', difficulty: d.quick.difficulty, enemies: d.quick.enemies, teammates: d.quick.teammates, operator: d.quick.operator, weapon: d.quick.weapon, respawn: d.quick.respawn, roundTime: d.quick.roundTime, role: 0 };
+    const qm = Q.get('map'); // ?map= picks the map for the auto modes (screenshots, tests)
+    if (kind === 'match') cfg = { mode: 'match', map: mapId(qm || d.match.map), difficulty: d.prefs.difficulty, rounds: d.match.rounds, roundTime: d.match.roundTime, prepTime: d.match.prepTime };
+    else if (kind === 'quick') cfg = { mode: 'quick', map: d.quick.map === 'range' && !qm ? 'range' : mapId(qm || d.quick.map), difficulty: d.quick.difficulty, enemies: d.quick.enemies, teammates: d.quick.teammates, operator: d.quick.operator, weapon: d.quick.weapon, respawn: d.quick.respawn, roundTime: d.quick.roundTime, role: 0 };
     else if (kind === 'range') cfg = { mode: 'range', map: 'range' };
-    else if (kind === 'roam' || kind === 'clear' || kind === 'hunt') cfg = { mode: 'range', map: 'villa', scenario: kind };
+    else if (kind === 'roam' || kind === 'clear' || kind === 'hunt') cfg = { mode: 'range', map: mapId(qm), scenario: kind };
     else if (kind === 'bench') return this.runBenchmark();
     else return this.toMenu();
     if (cfg.mode === 'quick' && cfg.map === 'range') { cfg = { mode: 'range', map: 'range', arena: true, operator: d.quick.operator }; }
@@ -115,7 +117,7 @@ class App {
 
   async startGame(cfg) {
     this.audio.music(null);
-    const g = await this.loadGame(cfg, cfg.map === 'range' ? 'KILLHOUSE TRAINING FACILITY' : 'HIGHPOINT RESIDENCE');
+    const g = await this.loadGame(cfg, (MAPS[cfg.map] || MAPS.villa).name);
     g.onEnd = (res) => this.onMatchEnd(res);
     this.state = 'game';
     this.hud.setVisible(true);
@@ -128,7 +130,8 @@ class App {
 
   async startNetGame(net) {
     this.audio.music(null);
-    const g = await this.loadGame({ mode: 'mp', map: 'villa', net }, 'HIGHPOINT RESIDENCE // ONLINE');
+    const map = mapId(net.mapId);
+    const g = await this.loadGame({ mode: 'mp', map, net }, MAPS[map].name + ' // ONLINE');
     g.onEnd = (res) => this.onMatchEnd(res);
     this.state = 'game'; this.hud.setVisible(true);
     this.ui.show('click', { first: true }); if (this.input.synthetic) this.resume();

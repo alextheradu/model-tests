@@ -46,7 +46,7 @@ export function furnishVilla(b, { YB, Y1, Y2, YR, H }) {
 
   b.enter('BASEMENT HALL');
   P('shelf_metal', 11.3, 1.68, 2); P('crate', 10.0, 1.5, 0); P('cardboard_box', 9.2, 1.6, 0); P('crate', -11.4, 1.4, 0); PY('crate', -11.4, 0.8, 1.4, 0, { w: 0.6, h: 0.6, d: 0.6 });
-  P('barrel', 6.0, -1.6, 0); P('cardboard_box', -2.0, 1.65, 0); P('cardboard_box', -2.6, 1.6, 1);
+  P('barrel', 6.0, -1.6, 0); P('cardboard_box', -1.2, 1.65, 0); P('cardboard_box', -0.6, 1.6, 1); // kept clear of the door at x -2.5
   PY('pipes', 0, 2.55, 1.2, 0, { w: 23 }); PY('duct', 3, 2.45, -1.2, 0, { w: 16 });
   for (const x of [-10.5, -3.5, 0, 3.5, 7, 10.5]) b.light(x, YB + H - 0.07, x < -4 ? 1.2 : 0, { intensity: 2.6, range: 7, color: COOL, fixture: 'bulkhead' });
   b.light(12.9, YB + 2.5, 0, { intensity: 2.2, range: 6, color: COOL, fixture: 'bulkhead' });
@@ -134,7 +134,8 @@ export function furnishVilla(b, { YB, Y1, Y2, YR, H }) {
 
   b.enter('OFFICE');
   P('relay_core', 2.0, -4.3, 0);
-  P('desk', 4.57, -6.5, 3, { wood: 'wood_walnut' }); P('office_chair', 3.85, -6.5, 1); PY('monitor', 4.65, 0.75, -6.75, 3); PY('monitor', 4.65, 0.75, -6.15, 3); PY('table_lamp', 4.6, 0.75, -7.1, 0);
+  // the desk sits north of the doorway to the library (z -7.5..-6.5), which has to stay clear
+  P('desk', 4.57, -5.2, 3, { wood: 'wood_walnut' }); P('office_chair', 3.85, -5.2, 1); PY('monitor', 4.65, 0.75, -5.45, 3); PY('monitor', 4.65, 0.75, -4.85, 3); PY('table_lamp', 4.6, 0.75, -5.8, 0);
   P('bookshelf', -0.17, -6.6, 1); P('file_cabinet', -0.12, -5.3, 1); P('safe', -0.1, -7.55, 1); P('rug', 2.0, -6.5, 0, { w: 2.6, d: 1.8, mat: 'carpet_navy' });
   PY('painting', 4.92, 1.55, -4.2, 3, { seed: 11 }); PY('whiteboard', 1.3, 1.0, -3.09, 2, { w: 1.6 }); P('plant', 0.1, -3.5, 0);
   grid(0, -7.5, 4.5, -3.5, 2, 2, { intensity: 2.6 });
@@ -161,7 +162,7 @@ export function furnishVilla(b, { YB, Y1, Y2, YR, H }) {
   P('bed_double', -10.85, 5.0, 1, { fabric: 'fabric_white' }); P('nightstand', -11.66, 3.8, 1); P('nightstand', -11.66, 6.2, 1);
   PY('table_lamp', -11.66, 0.55, 3.8, 0); PY('table_lamp', -11.66, 0.55, 6.2, 0);
   P('dresser', -8.3, 2.34, 0); PY('tv', -5.1, 1.2, 5.0, 3, { w: 1.2, h: 0.7 }); P('relay_core', -11.2, 7.35, 2);
-  P('m_pouf', -9.8, 3.0, 0); PY('painting', -8.3, 1.6, 2.09, 0, { seed: 15, w: 1.2 }); P('rug', -8.6, 5.0, 0, { w: 2.2, d: 3.0, mat: 'carpet_grey' });
+  P('m_pouf', -8.5, 2.6, 0); PY('painting', -8.3, 1.6, 2.09, 0, { seed: 15, w: 1.2 }); P('rug', -8.6, 5.0, 0, { w: 2.2, d: 3.0, mat: 'carpet_grey' });
   PY('curtain', -8.5, 0.3, 7.85, 2, { w: 2.9 });
   grid(-11.4, 2.6, -5.6, 7.6, 2, 2, { intensity: 2.6 }); b.light(-11.66, Y2 + 1.0, 3.8, { intensity: 0.9, range: 3.5, color: WARM, fixture: 'none' }); b.light(-11.66, Y2 + 1.0, 6.2, { intensity: 0.9, range: 3.5, color: WARM, fixture: 'none' });
 
@@ -219,7 +220,7 @@ export function furnishVilla(b, { YB, Y1, Y2, YR, H }) {
 
   b.enter('WEST TERRACE');
   P('lounger', -10.8, -6.6, 1); P('lounger', -10.8, -5.6, 1); P('patio_table', -7.2, -5.2, 0); P('patio_chair', -7.2, -6.0, 0); P('patio_chair', -7.2, -4.4, 2); P('patio_chair', -8.0, -5.2, 1); P('patio_chair', -6.4, -5.2, 3);
-  P('umbrella', -7.2, -5.2, 0); P('planter', -5.5, -7.5, 1, { w: 1.0 }); P('planter', -11.4, -1.6, 0, { w: 1.0 }); P('bush', -5.6, -3.4, 0, { w: 0.7, d: 0.7, h: 0.8 });
+  P('umbrella', -7.2, -5.2, 0); P('planter', -5.5, -7.5, 1, { w: 1.0 }); P('planter', -11.4, -3.6, 0, { w: 1.0 }); P('bush', -5.6, -3.4, 0, { w: 0.7, d: 0.7, h: 0.8 });
   b.light(-5.2, Y2 + 2.3, -5.5, { intensity: 2.4, range: 7, color: WARM, fixture: 'wall', dir: [-1, 0, 0] });
 
   b.outside();

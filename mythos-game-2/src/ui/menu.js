@@ -1,6 +1,7 @@
 // Menu screens (DOM). One UI instance renders the current screen from state and
 // routes clicks through data-a="action:arg" attributes.
 import { OPERATORS, ABILITIES, GADGETS, ATTACKERS, DEFENDERS } from '../sim/operators.js';
+import { MAPS as SIM_MAPS, MAP_IDS, mapId } from '../sim/maps/index.js';
 import { WEAPONS, WEAPON_CLASSES, ATTACHMENTS, weaponStats, allowedAtt } from '../sim/weapons.js';
 import { DIFFICULTY } from '../sim/bot.js';
 import { PRESETS } from '../view/engine.js';
@@ -99,7 +100,7 @@ export class UI {
       ${row('Rounds to win', seg('match.rounds', [2, 3, 4, 5], m.rounds))}
       ${row('Round time', seg('match.roundTime', [[120, '2:00'], [180, '3:00'], [240, '4:00']], m.roundTime))}
       ${row('Preparation phase', seg('match.prepTime', [[15, '15 S'], [30, '30 S'], [45, '45 S']], m.prepTime))}
-      ${row('Map', '<span class="val" style="color:#fff">HIGHPOINT RESIDENCE</span>')}</div>
+      ${row('Map', seg('match.map', MAP_IDS.map(k => [k, SIM_MAPS[k].name]), mapId(m.map)))}<div class="note">${esc(SIM_MAPS[mapId(m.map)].blurb)}</div></div>
       <div class="card"><h3>YOUR OPERATORS</h3><div class="note" style="margin-bottom:8px">You can change operator at the start of every round.</div>
       ${row('Attacking', seg('pref.attacker', ATTACKERS.map(k => [k, OPERATORS[k].name]), p.attacker))}${row('Defending', seg('pref.defender', DEFENDERS.map(k => [k, OPERATORS[k].name]), p.defender))}</div>
       <button class="btn primary" data-a="start:match">DEPLOY</button>`;
@@ -110,7 +111,7 @@ export class UI {
     if (!op.primaries.includes(q.weapon)) q.weapon = op.primaries[0];
     return `<h2>QUICK <span>PLAY</span></h2><div class="lead">Straight into the action phase. No operator select, no preparation, no waiting.</div>
       <div class="card"><h3>SKIRMISH</h3>
-      ${row('Map', seg('quick.map', [['villa', 'HIGHPOINT RESIDENCE'], ['range', 'KILLHOUSE (TRAINING)']], q.map))}
+      ${row('Map', seg('quick.map', [...MAP_IDS.map(k => [k, SIM_MAPS[k].name]), ['range', 'KILLHOUSE (TRAINING)']], q.map === 'range' ? 'range' : mapId(q.map)))}
       ${row('Operator', seg('quick.operator', Object.keys(OPERATORS).map(k => [k, OPERATORS[k].name]), q.operator))}
       ${row('Starting weapon', seg('quick.weapon', op.primaries.map(k => [k, WEAPONS[k].name]), q.weapon))}
       ${row('Enemies', slider('quick.enemies', 1, 5, 1, q.enemies))}
@@ -149,10 +150,11 @@ export class UI {
     const stat = net && net.status ? net.status : 'OFFLINE';
     return `<h2>MULTI<span>PLAYER</span></h2><div class="lead">Private lobbies for up to ten players (5v5). Bots fill empty slots. Requires the BREACHLINE server (npm run server), see README for hosting.</div>
       <div class="card"><h3>IDENTITY</h3>${row('Callsign', `<input type="text" data-i="mp.name" maxlength="14" value="${esc(st.playerName)}">`)}
-      ${row('Server address', `<input type="text" data-i="mp.server" style="width:320px" placeholder="ws://localhost:8080" value="${esc(st.mp.server || '')}">`)}<div class="note">Leave blank to use the server this page was loaded from.</div></div>
+      ${row('Server address', `<input type="text" data-i="mp.server" style="width:320px" placeholder="ws://localhost:8080" value="${esc(st.mp.server || '')}">`)}<div class="note">Leave blank to use the server this page was loaded from.</div>
+      ${row('Connection', seg('mp:transport', [['auto', 'AUTO'], ['ws', 'WEBSOCKET'], ['http', 'HTTPS ONLY']], st.mp.transport || 'auto'))}<div class="note">AUTO switches to plain HTTPS requests when the network blocks WebSockets (school and office filters). HTTPS ONLY skips the check.</div></div>
       <div class="card"><h3>LOBBY</h3><div class="row"><button class="btn primary" data-a="mp:create">CREATE LOBBY</button></div>
       ${row('Join with code', `<input type="text" data-i="mp.code" maxlength="6" style="width:120px;text-transform:uppercase" value="${esc(this.mpCode || '')}"><button class="btn" data-a="mp:join">JOIN</button>`)}
-      <div class="note">STATUS: ${esc(stat)}</div></div>`;
+      <div class="note">STATUS: ${esc(stat)}${net && net.connected && net.transport ? ' (' + esc(net.transport) + ')' : ''}</div></div>`;
   }
 
   lobby() {
@@ -164,7 +166,7 @@ export class UI {
     return `<div class="screen center veil full"><div class="modal" style="width:860px"><h2>LOBBY <span style="color:var(--amber);font-family:var(--mono)">${L.code}</span></h2>
       <div class="note" style="margin-bottom:10px">Share this link: <span style="color:#fff;user-select:all;-webkit-user-select:all">${esc(url)}</span> <button class="btn" data-a="mp:copy">COPY</button></div>
       <div class="split">${team(0)}${team(1)}</div>
-      <div class="card" style="margin-top:12px"><h3>SETTINGS ${L.host === me ? '' : '(HOST ONLY)'}</h3>${row('Bot difficulty', seg('mp:diff', Object.keys(DIFFICULTY).map(k => [k, DIFFICULTY[k].label]), L.cfg.difficulty))}${row('Rounds to win', seg('mp:rounds', [2, 3, 4], L.cfg.winRounds))}${row('Fill with bots', seg('mp:bots', [[1, 'ON'], [0, 'OFF']], L.cfg.bots ? 1 : 0))}</div>
+      <div class="card" style="margin-top:12px"><h3>SETTINGS ${L.host === me ? '' : '(HOST ONLY)'}</h3>${row('Map', seg('mp:map', MAP_IDS.map(k => [k, SIM_MAPS[k].name]), mapId(L.cfg.map)))}${row('Bot difficulty', seg('mp:diff', Object.keys(DIFFICULTY).map(k => [k, DIFFICULTY[k].label]), L.cfg.difficulty))}${row('Rounds to win', seg('mp:rounds', [2, 3, 4], L.cfg.winRounds))}${row('Fill with bots', seg('mp:bots', [[1, 'ON'], [0, 'OFF']], L.cfg.bots ? 1 : 0))}</div>
       <div class="row" style="margin-top:12px"><button class="btn" data-a="mp:switch">SWITCH TEAM</button><button class="btn ${mine.ready ? 'danger' : ''}" data-a="mp:ready">${mine.ready ? 'UNREADY' : 'READY'}</button>
       ${L.host === me ? '<button class="btn primary" data-a="mp:start">START MATCH</button>' : '<span class="note">Waiting for the host to start...</span>'}<span style="flex:1"></span><button class="btn danger" data-a="mp:leave">LEAVE</button></div></div></div>`;
   }
@@ -400,7 +402,7 @@ export class UI {
           else { d.graphics[key] = key === 'aa' ? arg : (arg === '1' && ['dynRes', 'bloom', 'post', 'bob'].includes(key) ? true : arg === '0' && ['dynRes', 'bloom', 'post', 'bob'].includes(key) ? false : num(arg)); if (!['fov', 'bob', 'targetFps'].includes(key)) d.graphics.preset = 'custom'; S.changed('graphics'); }
         } else if (grp === 'c') { d.controls[key] = arg === '1'; S.changed('controls'); }
         else if (grp === 'x') { d.crosshair[key] = ['style'].includes(key) ? arg : arg === '1'; S.changed('crosshair'); }
-        else if (grp === 'match') { d.match[key] = +arg; S.save(); }
+        else if (grp === 'match') { d.match[key] = key === 'map' ? mapId(arg) : +arg; S.save(); }
         else if (grp === 'quick') { d.quick[key] = key === 'respawn' ? arg === '1' : num(arg); if (key === 'operator') d.quick.weapon = OPERATORS[arg].primaries[0]; S.save(); }
         else if (grp === 'train') { d.training[key] = ['botDifficulty'].includes(key) ? arg : arg === '1'; S.save(); app.trainingChanged(); }
         this.render();

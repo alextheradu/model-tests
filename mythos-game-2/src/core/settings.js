@@ -34,11 +34,11 @@ function defaults() {
     playerName: 'OPERATOR',
     prefs: { attacker: 'cinder', defender: 'bulwark', difficulty: 'normal' },
     loadouts: {},
-    match: { rounds: 3, roundTime: 180, prepTime: 30 },
+    match: { rounds: 3, roundTime: 180, prepTime: 30, map: 'villa' },
     quick: { map: 'villa', enemies: 5, teammates: 4, difficulty: 'normal', operator: 'cinder', weapon: 'ar_sentinel', respawn: true, roundTime: 240, role: 0 },
     training: { infiniteAmmo: true, infiniteHealth: false, noReload: false, enemyMove: true, targetDist: 15, targetSpeed: 1.5, bots: 3, botDifficulty: 'normal' },
     stats: { matches: 0, wins: 0, losses: 0, draws: 0, rounds: 0, roundsWon: 0, kills: 0, deaths: 0, headshots: 0, shots: 0, hits: 0, playtime: 0, weaponKills: {}, weaponShots: {}, training: {}, bestBenchmark: null },
-    mp: { server: '' },
+    mp: { server: '', transport: 'auto' },
   };
 }
 

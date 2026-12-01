@@ -44,6 +44,8 @@ export function lastPart() { return _part; }
 
 export function damageSoldier(sim, v, dmg, attacker, part, wid, x, y, z) {
   if (!v.alive || v.invuln || v.spawnProt > 0) return 0;
+  // nobody can be hurt before the action phase starts (operator pick and preparation)
+  const ph = sim.mode && sim.mode.phase; if (ph === 'prep' || ph === 'pick') return 0;
   if (sim.rules.infiniteHealth && v === sim.localSoldier) dmg = 0;
   if (attacker && attacker !== v && attacker.team === v.team) {
     if (!sim.rules.friendlyFire) return 0;

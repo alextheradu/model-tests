@@ -75,6 +75,7 @@ All keys can be rebound under SETTINGS, KEY BINDINGS.
 | Operator ability | Middle mouse or X |
 | Secondary gadget (press again to detonate placed charges) | G |
 | Drone (attackers) / camera network (defenders) | 5 |
+| Drone: drive / hop / leave | W A S D / Space / F or 5 |
 | Ping from drone or camera | Left mouse while observing, or T |
 | Primary / sidearm / swap | 1 / 2 / mouse wheel |
 | Scoreboard | Tab |
@@ -146,6 +147,16 @@ cameras, scans, teammate callouts), and remember last known positions for a limi
 Defenders reinforce, barricade, deploy gadgets, hold angles or roam; attackers stagger and
 stack before entry, open or break doors, barricades and windows, vault, throw grenades at
 known positions, scan, breach, plant and guard the spike; defenders retake and disable it.
+
+**Teammates.** Bots on a human's team play a notch above the selected difficulty (faster
+reactions, tighter aim). On attack, two of them are wingmen: they stay within a few metres of
+you, cover the angles you are not looking at, and only go in on their own when the clock runs
+low or you are down; the other two attack as a second squad. Every teammate calls out a
+contact with a ping at the enemy's position. Nobody can be damaged before the action phase
+starts, and bots hold their fire on soldiers until then.
+
+**Drones.** The drone hops (Space), climbs stairs, slips under barricades and pushes closed
+doors open (which makes the usual door noise). It cannot get through windows.
 Four difficulty levels change reaction time, aim error, turn speed, hearing, memory, burst
 discipline and gadget use.
 
@@ -188,6 +199,18 @@ server rejects inputs that would simulate more time than has passed, clamps all 
 all ammunition, damage and gadget state, and keeps a disconnected player's slot (driven by a
 bot) so they can reconnect.
 
+**Networks that block WebSockets (school and office filters).** The client tries a WebSocket
+first. If the upgrade is refused, never completes within four seconds, or opens but stays
+silent, it switches by itself to ordinary HTTPS requests against the same server and port:
+one long streamed response for server-to-client traffic and small batched POSTs for input.
+If the filter also holds streamed responses back, it drops to long polling. Nothing needs to
+be configured on the server. MULTIPLAYER has a Connection option (AUTO, WEBSOCKET, HTTPS
+ONLY), and `?net=http` in the address forces the HTTPS path. The lobby screen and the F3
+overlay show which transport is in use. The HTTPS path costs latency: input is sent in
+batches about 30 times a second and played back smoothly on the server, and long polling
+adds up to one more round trip, so expect it to feel like a connection with 50 to 150 ms of
+extra ping. It cannot help if the filter blocks the game's address itself.
+
 Host locally:
 
 ```bash
@@ -203,7 +226,8 @@ five-letter code) to friends on the same network using your machine's LAN addres
 pick teams, ready up, and the host starts.
 
 Play across the internet, free options:
-- Any host that runs a Dockerfile or a Node process and allows WebSockets works. The included
+- Any host that runs a Dockerfile or a Node process works (WebSocket support on the host is
+  preferred; without it every player uses the slower HTTPS path). The included
   `Dockerfile` builds the client and starts the server on port 3000. Free tiers such as
   Render, Fly.io, Koyeb or Railway are enough for a ten-player lobby (the server uses well
   under one CPU core).
@@ -276,6 +300,9 @@ latency.
 - Performance on real hardware is unverified (see above).
 - Bots do not drive drones during the preparation phase; attacker bots simply wait and then
   attack. Their knowledge comes from sight, sound and shared pings only.
+- Wingmen follow and cover; they do not take orders (no hold, regroup or breach commands).
+- Multiplayer over the HTTPS fallback adds latency (see Multiplayer) and was only exercised
+  on a local machine, never through a real school or office filter.
 - Six operators for 5v5 means duplicates on a team.
 - Characters use one shared soldier body with procedural gear, IK weapon handling and a
   scripted death collapse (no ragdoll, no turn-in-place steps).
@@ -306,8 +333,8 @@ src/view/     Rendering of the sim: engine and post pipeline, world material, li
 src/game/     Session glue: controller, game loop and event routing, training modes
 src/ui/       HUD and menus (DOM)
 src/core/     Settings, input, procedural audio, performance overlay and benchmark
-src/net/      Multiplayer client (prediction, reconciliation, interpolation)
-server/       Authoritative WebSocket server and static file host
+src/net/      Multiplayer client (prediction, reconciliation, interpolation, HTTP fallback socket)
+server/       Authoritative game server (WebSocket, with an HTTP fallback) and static file host
 tools/        Headless tests and the screenshot helper
 ```
 

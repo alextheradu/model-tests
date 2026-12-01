@@ -134,6 +134,8 @@ export class Sim {
       stepMovement(this, s, dt);
       s.cmd = real; s.prevButtons = pb;
       s.ads = Math.max(0, s.ads - dt * 5);
+      // latch fresh button presses for the drone / camera being operated (it steps later, with the world)
+      const ref = s.tool.ref; if (ref) ref.press = (ref.press | 0) | (real.buttons & ~pb);
     } else {
       // held in place (attackers during the preparation phase, everyone while picking)
       if (this.mode && this.mode.frozen && this.mode.frozen(s)) { s.cmd.fwd = 0; s.cmd.right = 0; s.cmd.buttons &= B.TOOL; }

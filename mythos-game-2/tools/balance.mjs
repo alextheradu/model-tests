@@ -1,11 +1,12 @@
 // Bot balance probe: plays several headless matches and prints aggregate results.
 import { Sim } from '../src/sim/sim.js';
 import { Match } from '../src/sim/match.js';
-import { buildVilla } from '../src/sim/maps/villa.js';
+import { MAPS, mapId } from '../src/sim/maps/index.js';
+const buildMap = MAPS[mapId(process.env.MAP)].build; // MAP=lodge node tools/...
 const diff = process.argv[2] || 'normal', N = +(process.argv[3] || 6);
 let atk = 0, def = 0, reasons = {}, time = 0, rounds = 0, shots = 0, hits = 0, plants = 0;
 for (let seed = 1; seed <= N; seed++) {
-  const sim = new Sim(buildVilla, { seed: seed * 31 }); sim.initNav();
+  const sim = new Sim(buildMap, { seed: seed * 31 }); sim.initNav();
   const m = new Match(sim, { pickTime: 0, prepTime: 25, postTime: 1, difficulty: diff, winRounds: 3 });
   m.fillBots(); m.start();
   let rs = 0;

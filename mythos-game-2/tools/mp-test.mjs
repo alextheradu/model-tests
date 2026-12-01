@@ -2,10 +2,18 @@
 // running server (npm run build && npm start) and play against each other + bots.
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const URL = (process.argv[2] || 'http://localhost:8080') + '/?synthetic=1&q=competitive&rs=0.35&dyn=0';
+//   node tools/mp-test.mjs [server url] [screenshot dir] [transport]
+// transport: ws (default) | http (forced http, streamed) | poll (forced http, long polling) |
+//            blocked (WebSocket upgrades fail, the client has to fall back by itself)
+const MODE = process.argv[4] || 'ws';
+const URL = (process.argv[2] || 'http://localhost:8080') + '/?synthetic=1&q=competitive&rs=0.35&dyn=0' + (MODE === 'http' || MODE === 'poll' ? '&net=http' : '');
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [];
-const open = async (name) => { const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } }); const page = await ctx.newPage(); page.on('pageerror', e => errs.push(name + ': ' + String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error') errs.push(name + ' console: ' + m.text().slice(0, 300)); }); await page.goto(URL); await page.waitForFunction('window.__ready', null, { timeout: 180000 }); return page; };
+const open = async (name) => { const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } }); const page = await ctx.newPage();
+  if (MODE === 'poll') await ctx.addInitScript(() => { try { sessionStorage.setItem('breachline.httpmode', 'poll'); } catch (e) { /* ignore */ } });
+  // a filter that refuses the upgrade: the socket errors and closes without ever opening
+  if (MODE === 'blocked') await ctx.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 3; if (this.onerror) this.onerror(new Event('error')); if (this.onclose) this.onclose(new Event('close')); }, 300); } send() { } close() { } }; });
+  page.on('pageerror', e => errs.push(name + ': ' + String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error') errs.push(name + ' console: ' + m.text().slice(0, 300)); }); await page.goto(URL); await page.waitForFunction('window.__ready', null, { timeout: 180000 }); return page; };
 const wait = (p, fn, ms = 240000) => p.waitForFunction(fn, null, { timeout: ms, polling: 500 });
 const log = (...a) => console.log(...a);
 const [A, Bp] = await Promise.all([open('A'), open('B')]);
@@ -49,12 +57,15 @@ await D.waitForTimeout(2000);
 const rem1 = await O.evaluate('__app.game.sim.world.surfaces.reduce((a, s) => a + (s.present && s.style !== "barricade" ? s.removed : 0), 0)');
 const remD = await D.evaluate('__app.game.sim.world.surfaces.reduce((a, s) => a + (s.present && s.style !== "barricade" ? s.removed : 0), 0)');
 log('shots fired by defender', await D.evaluate('__app.game.local.shots'), 'ammo', await D.evaluate('__app.game.local.weapon.ammo'), '| destroyed texels: other client', rem1 - rem0, 'shooter', remD);
+log('transport A', await A.evaluate('__app.net.transport'), '| B', await Bp.evaluate('__app.net.transport'), '| interpolation delay A', await A.evaluate('__app.net.interp.toFixed(3)'), 's');
 log('ping A', await A.evaluate('Math.round(__app.net.ping)'), 'ms  ping B', await Bp.evaluate('Math.round(__app.net.ping)'), 'ms');
 log('entities mirrored A/B', await A.evaluate('__app.game.sim.entities.length'), await Bp.evaluate('__app.game.sim.entities.length'), 'reinforced walls seen by A', await A.evaluate('__app.game.sim.world.surfaces.filter(s => s.reinforced).length'));
 // disconnect / reconnect client B
-await Bp.evaluate(() => __app.net.ws.close());
-await Bp.waitForFunction('__app.net.connected', null, { timeout: 60000, polling: 500 }).catch(() => {});
-log('B reconnected:', await Bp.evaluate('__app.net.connected'), 'still in match:', await Bp.evaluate('__app.net.inMatch && !!__app.game.local'));
+// (a WebSocket closes asynchronously, so first wait for the drop to register, then for the reconnect)
+await Bp.evaluate(() => { __app.net._drops = 0; const ws = __app.net.ws, oc = ws.onclose; ws.onclose = (e) => { __app.net._drops++; if (oc) oc(e); }; ws.close(); });
+await Bp.waitForFunction('__app.net._drops > 0', null, { timeout: 30000, polling: 200 }).catch(() => {});
+await Bp.waitForFunction('__app.net._drops > 0 && __app.net.connected', null, { timeout: 60000, polling: 500 }).catch(() => {});
+log('B reconnected:', await Bp.evaluate('__app.net.connected'), 'over', await Bp.evaluate('__app.net.transport'), 'still in match:', await Bp.evaluate('__app.net.inMatch && !!__app.game.local'));
 // destruction caused by anyone (bots included) must be identical on both clients
 const carved = 'JSON.stringify(__app.game.sim.world.surfaces.filter(s => s.present && s.style !== "barricade" && s.removed > 0).map(s => [s.id, s.removed]))';
 let ca = '[]', cb = '[]';

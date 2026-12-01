@@ -4,12 +4,17 @@
 //    reconciles against acknowledged server state by replaying pending inputs,
 //  * interpolates every other soldier and entity ~100 ms in the past,
 //  * mirrors destruction through the server's surface-operation log.
+// It connects by WebSocket and falls back to plain HTTPS requests (HttpSocket) when a
+// network filter blocks WebSockets.
 import { Soldier, stepMovement, B } from '../sim/soldier.js';
 import { stepWeapon } from '../sim/combat.js';
 import { OPERATORS } from '../sim/operators.js';
 import { F_ALL } from '../sim/world.js';
+import { HttpSocket } from './httpsocket.js';
 
-const INTERP = 0.1;
+const INTERP = 0.1;       // normal interpolation delay; grows when snapshots arrive in bursts (http transport)
+const WS_OPEN_MS = 4000;  // how long a WebSocket may take to open before the http transport is tried
+const WS_REPLY_MS = 5000; // ...and to deliver its first message after opening
 const lerpAng = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
 
 // Client-side mirror of the server's Match (what HUD / menus read).
@@ -40,6 +45,7 @@ export class NetClient {
     this.app = app; this.ws = null; this.connected = false; this.inMatch = false; this.status = 'OFFLINE'; this.ping = 0; this.loss = 0;
     this.lobby = null; this.id = null; this.token = null; this.code = null; this.game = null; this.match = null;
     this.seq = 0; this.pending = []; this.snaps = []; this.offset = null; this.queue = []; this.ents = new Map(); this.pingT = 0; this.retry = 0; this.retryT = 0; this.sendAcc = 0; this.lastShotT = -9; this.clock = 0; this.force = true;
+    this.transport = ''; this.wsBlocked = false; this.fellBack = false; this.toldHttp = false; this.interp = INTERP; this.gapMax = 0; this.lastSnapAt = 0;
   }
 
   url() {
@@ -49,22 +55,57 @@ export class NetClient {
     return location.port === '5173' || location.port === '4173' ? proto + location.hostname + ':8080' : proto + location.host;
   }
 
+  // 'auto' (WebSocket, then http if it is blocked), 'ws' or 'http'. ?net= in the address overrides the setting.
+  transportPref() {
+    let q = null; try { q = new URLSearchParams(location.search).get('net'); } catch (e) { /* no location */ }
+    const v = q || this.app.settings.data.mp.transport || 'auto';
+    return v === 'ws' || v === 'http' ? v : 'auto';
+  }
+
   connect(first) {
     return new Promise((res) => {
       if (this.ws && this.ws.readyState <= 1) { res(true); return; }
-      this.status = 'CONNECTING TO ' + this.url();
-      let ws;
-      try { ws = this.ws = new WebSocket(this.url()); } catch (e) { this.status = 'INVALID SERVER ADDRESS'; res(false); return; }
-      ws.onopen = () => { this.connected = true; this.status = 'CONNECTED'; this.retry = 0; if (first) ws.send(JSON.stringify(first)); res(true); };
-      ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } this.onMessage(m); };
-      ws.onerror = () => { this.status = 'CANNOT REACH SERVER (' + this.url() + ')'; };
-      ws.onclose = () => {
-        const was = this.connected; this.connected = false; res(false);
-        if (was && this.code && this.token) { this.status = 'CONNECTION LOST - RECONNECTING'; this.retry = 1; this.retryT = 1; this.app.ui.toast('CONNECTION LOST. RECONNECTING...'); }
-        else if (!was) this.status = 'CANNOT REACH SERVER (' + this.url() + ')';
-        if (this.app.ui.screen === 'mp') this.app.ui.render();
-      };
+      const pref = this.transportPref();
+      const http = pref === 'http' || (pref === 'auto' && this.wsBlocked);
+      this._open(http, first, res, pref === 'auto' && !http);
     });
+  }
+
+  // Open one connection. With `canFall`, a WebSocket that is refused, never opens or stays silent is
+  // replaced by the http transport and `first` is sent again over it.
+  _open(http, first, res, canFall) {
+    const url = this.url(), shown = http ? url.replace(/^ws/, 'http') : url;
+    this.status = 'CONNECTING TO ' + shown;
+    let ws, opened = false, heard = false, dead = false, timer = 0;
+    try { ws = this.ws = http ? new HttpSocket(url.replace(/^ws/, 'http')) : new WebSocket(url); } catch (e) { this.status = 'INVALID SERVER ADDRESS'; res(false); return; }
+    const fall = () => {
+      if (dead) return; dead = true; clearTimeout(timer);
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; try { ws.close(); } catch (e) { /* ignore */ }
+      this.connected = false; this.fellBack = true;
+      this.status = 'WEBSOCKET BLOCKED - TRYING HTTPS'; if (this.app.ui.screen === 'mp') this.app.ui.render();
+      this._open(true, first, res, false);
+    };
+    if (canFall) timer = setTimeout(fall, WS_OPEN_MS);
+    ws.onopen = () => {
+      opened = true; clearTimeout(timer);
+      this.connected = true; this.transport = http ? ws.label : 'WEBSOCKET'; this.status = 'CONNECTED'; this.retry = 0;
+      if (http && this.fellBack) { this.wsBlocked = true; if (!this.toldHttp) { this.toldHttp = true; this.app.ui.toast('WEBSOCKETS ARE BLOCKED ON THIS NETWORK. USING HTTPS.', 5000); } }
+      if (first) ws.send(JSON.stringify(first));
+      // the server always answers the first message, so silence means frames are being dropped
+      if (canFall && first) timer = setTimeout(() => { if (!heard) fall(); }, WS_REPLY_MS);
+      res(true);
+    };
+    ws.onmessage = (e) => { heard = true; let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (er) { return; } } this.onMessage(m); };
+    ws.onerror = () => { if (!canFall || opened) this.status = 'CANNOT REACH SERVER (' + shown + ')'; };
+    ws.onclose = () => {
+      if (dead) return;
+      clearTimeout(timer);
+      if (canFall && !opened) { fall(); return; } // refused during the handshake
+      const was = this.connected; this.connected = false; res(false);
+      if (was && this.code && this.token) { this.status = 'CONNECTION LOST - RECONNECTING'; this.retry = 1; this.retryT = 1; this.app.ui.toast('CONNECTION LOST. RECONNECTING...'); }
+      else if (!was) this.status = 'CANNOT REACH SERVER (' + shown + ')';
+      if (this.app.ui.screen === 'mp') this.app.ui.render();
+    };
   }
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
 
@@ -80,6 +121,8 @@ export class NetClient {
       case 'diff': this.send({ t: 'cfg', k: 'difficulty', v }); break;
       case 'rounds': this.send({ t: 'cfg', k: 'winRounds', v: +v }); break;
       case 'bots': this.send({ t: 'cfg', k: 'bots', v: v === '1' }); break;
+      case 'map': this.send({ t: 'cfg', k: 'map', v }); break;
+      case 'transport': app.settings.data.mp.transport = v === 'ws' || v === 'http' ? v : 'auto'; app.settings.save(); this.wsBlocked = false; this.fellBack = false; app.ui.render(); break;
       case 'copy': { const url = location.origin + location.pathname + '?join=' + this.code + (app.settings.data.mp.server ? '&server=' + encodeURIComponent(app.settings.data.mp.server) : ''); try { await navigator.clipboard.writeText(url); app.ui.toast('INVITE LINK COPIED'); } catch (e) { app.ui.toast(url, 6000); } break; }
     }
   }
@@ -102,8 +145,8 @@ export class NetClient {
   // match start: build the world locally, then drain messages queued while loading
   async begin(m) {
     if (this.inMatch) return;
-    this.inMatch = true; this.queue = []; this.snaps = []; this.pending = []; this.seq = 0; this.offset = null; this.ents.clear(); this.force = true;
-    this.match = new NetMatch(this); this.match.cfg.winRounds = m.cfg.winRounds;
+    this.inMatch = true; this.queue = []; this.snaps = []; this.pending = []; this.seq = 0; this.offset = null; this.ents.clear(); this.force = true; this.interp = INTERP; this.gapMax = 0; this.lastSnapAt = 0;
+    this.match = new NetMatch(this); this.match.cfg.winRounds = m.cfg.winRounds; this.mapId = m.cfg.map || 'villa';
     const g = await this.app.startNetGame(this);
     this.game = g;
     for (const q of this.queue) this.handle(q); this.queue = [];
@@ -207,7 +250,11 @@ export class NetClient {
   onSnap(m) {
     const now = this.clock;
     const off = m.st - now; this.offset = this.offset === null || Math.abs(off - this.offset) > 0.5 ? off : this.offset + (off - this.offset) * 0.05;
-    m.at = now; this.snaps.push(m); if (this.snaps.length > 20) this.snaps.shift();
+    // snapshots that arrive in bursts (http batching) need a longer interpolation delay to stay smooth
+    const gap = Math.min(0.5, now - this.lastSnapAt); this.lastSnapAt = now;
+    this.gapMax = Math.max(gap, this.gapMax * 0.985);
+    const want = Math.max(INTERP, Math.min(0.35, this.gapMax * 1.3 + 0.05)); this.interp += (want - this.interp) * 0.05;
+    m.at = now; this.snaps.push(m); if (this.snaps.length > 40) this.snaps.shift();
     const g = this.game, sim = g.sim, mt = this.match, a = m.m;
     mt.phase = a[0]; mt.timer = a[1]; mt.round = a[2]; mt.score[0] = a[3]; mt.score[1] = a[4]; mt.atkSide = a[5]; mt.site = sim.map.sites[a[6]] || mt.site;
     mt.spike.planted = !!a[7]; mt.spike.x = a[8]; mt.spike.y = a[9]; mt.spike.z = a[10]; mt.spike.done = !!a[11];
@@ -252,13 +299,13 @@ export class NetClient {
     // local player: send input, predict
     if (p && this.connected) {
       const c = p.cmd, frozen = mt.frozen(p);
-      const rt = this.offset !== null ? this.clock + this.offset - INTERP : 0;
+      const rt = this.offset !== null ? this.clock + this.offset - this.interp : 0;
       this.seq++;
       this.send({ t: 'in', q: this.seq, dt: +dt.toFixed(4), b: c.buttons, f: c.fwd, r: c.right, y: +c.yaw.toFixed(4), p: +c.pitch.toFixed(4), st: c.stance, l: c.lean, sl: c.slot, rt: +rt.toFixed(3) });
       if (p.alive) {
         const rec = { q: this.seq, dt, cmd: { buttons: c.buttons, fwd: frozen ? 0 : c.fwd, right: frozen ? 0 : c.right, yaw: p.tool ? p.bodyYaw : c.yaw, pitch: p.tool ? p.bodyPitch : c.pitch, stance: c.stance, lean: p.tool ? 0 : c.lean, slot: c.slot }, pb: p.prevButtons, frozen: false };
         if (frozen || p.tool) rec.cmd.buttons = 0;
-        this.pending.push(rec); if (this.pending.length > 120) this.pending.shift();
+        this.pending.push(rec); if (this.pending.length > 240) this.pending.shift();
         const real = p.cmd; p.cmd = rec.cmd;
         const shots = p.shots;
         stepMovement(sim, p, dt);
@@ -273,7 +320,7 @@ export class NetClient {
     // everyone else: interpolate between the two snapshots around (server time - 100 ms)
     const sn = this.snaps;
     if (sn.length && this.offset !== null) {
-      const rt = this.clock + this.offset - INTERP;
+      const rt = this.clock + this.offset - this.interp;
       let a = sn[0], b = sn[sn.length - 1];
       for (let i = sn.length - 1; i > 0; i--) if (sn[i - 1].st <= rt) { a = sn[i - 1]; b = sn[i]; break; }
       const k = b.st > a.st ? Math.max(0, Math.min(1.15, (rt - a.st) / (b.st - a.st))) : 1;

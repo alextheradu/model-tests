@@ -1,7 +1,8 @@
 import { Sim } from '../src/sim/sim.js';
 import { Nav, gateClosed, E_VAULT, E_DROP } from '../src/sim/nav.js';
-import { buildVilla } from '../src/sim/maps/villa.js';
-const sim = new Sim(buildVilla, { seed: 1 });
+import { MAPS, mapId } from '../src/sim/maps/index.js';
+const buildMap = MAPS[mapId(process.env.MAP)].build; // MAP=lodge node tools/...
+const sim = new Sim(buildMap, { seed: 1 });
 let t = performance.now();
 const nav = sim.nav = new Nav(sim);
 console.log('nav build ms', (performance.now() - t).toFixed(0), 'nodes', nav.n, 'gates', nav.gates.size);

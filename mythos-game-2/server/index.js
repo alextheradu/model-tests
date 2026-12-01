@@ -3,15 +3,19 @@
 // (movement, gunplay, destruction, gadgets, bots, match rules) and streams
 // snapshots + events to the clients. Also serves the built game from ./dist.
 //
+// Clients normally connect by WebSocket. Networks that block WebSockets (school and
+// office filters) are served over plain HTTPS requests instead: see "http transport".
+//
 //   npm run build && npm start        (PORT defaults to 8080)
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import crypto from 'crypto';
 import { WebSocketServer } from 'ws';
 import { Sim } from '../src/sim/sim.js';
 import { Match } from '../src/sim/match.js';
-import { buildVilla } from '../src/sim/maps/villa.js';
+import { MAPS, mapId } from '../src/sim/maps/index.js';
 import { OPERATORS } from '../src/sim/operators.js';
 import { sanitizeAtt } from '../src/sim/weapons.js';
 import { B } from '../src/sim/soldier.js';
@@ -27,6 +31,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
   if (p === '/health') { res.writeHead(200); res.end('ok ' + lobbies.size); return; }
+  if (p.startsWith('/net/')) { netRequest(req, res, p); return; }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
@@ -45,7 +50,7 @@ const cleanName = (n) => String(n || 'OPERATOR').replace(/[^\w \-.]/g, '').trim(
 const send = (ws, m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 
 class Lobby {
-  constructor(c) { this.code = c; this.players = new Map(); this.host = null; this.cfg = { difficulty: 'normal', winRounds: 3, bots: true }; this.room = null; this.empty = 0; }
+  constructor(c) { this.code = c; this.players = new Map(); this.host = null; this.cfg = { difficulty: 'normal', winRounds: 3, bots: true, map: 'villa' }; this.room = null; this.empty = 0; }
   info() { return { code: this.code, host: this.host, cfg: this.cfg, inMatch: !!this.room, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, side: p.side, ready: p.ready, ping: p.ping, host: p.id === this.host, on: !!p.ws })) }; }
   broadcast(m) { const s = JSON.stringify(m); for (const p of this.players.values()) if (p.ws && p.ws.readyState === 1) p.ws.send(s); }
   sync() { this.broadcast({ t: 'lobby', lobby: this.info() }); }
@@ -77,7 +82,7 @@ const entLite = (e) => ({ eid: e.eid, type: e.type, kind: e.kind, team: e.team, 
 class Room {
   constructor(lobby) {
     this.lobby = lobby;
-    const sim = this.sim = new Sim(buildVilla, { seed: (Math.random() * 1e9) | 0 });
+    const sim = this.sim = new Sim(MAPS[mapId(lobby.cfg.map)].build, { seed: (Math.random() * 1e9) | 0 });
     sim.initNav(); sim.world.logOps = true;
     const c = lobby.cfg;
     const m = this.match = new Match(sim, { pickTime: 18, prepTime: 30, roundTime: 180, winRounds: c.winRounds, maxRounds: c.winRounds * 2 - 1, swapEvery: 2, difficulty: c.difficulty, teamSize: c.bots ? 5 : 0, enemySize: c.bots ? 5 : 0, playerSide: 0, firstAttack: 0, postTime: 8 });
@@ -85,7 +90,7 @@ class Room {
     if (c.bots) m.fillBots();
     for (const s of sim.soldiers) if (!s.weapons.length) { s.setLoadout(s.op.primaries[0], s.op.secondaries[0]); s.resetForRound(); }
     this.opsSent = 0; this.hist = []; this.t0 = Date.now(); this.acc = 0; this.last = Date.now(); this.over = 0; this.tickN = 0;
-    lobby.broadcast({ t: 'start', cfg: { winRounds: c.winRounds, difficulty: c.difficulty } });
+    lobby.broadcast({ t: 'start', cfg: { winRounds: c.winRounds, difficulty: c.difficulty, map: mapId(c.map) } });
     m.start();
     this.flush(true);
     for (const p of lobby.players.values()) this.sendFull(p);
@@ -99,8 +104,8 @@ class Room {
     return s;
   }
   // a disconnected player's soldier is driven by a bot until they return
-  dropPlayer(p) { const s = p.soldier; if (!s) return; s.remote = false; s.isBot = true; s.brain = new Brain(this.sim, s, this.lobby.cfg.difficulty); s.pid = null; s.name = s.name + ' (AI)'; this.sendRoster(); }
-  returnPlayer(p) { const s = p.soldier; if (!s) return; s.remote = true; s.isBot = false; s.brain = null; s.pid = p.id; s.name = p.name; p.simT = this.sim.time; this.sendRoster(); this.sendFull(p); }
+  dropPlayer(p) { const s = p.soldier; if (!s) return; if (p.inq) { p.inq.length = 0; p.inqT = 0; } s.remote = false; s.isBot = true; s.brain = new Brain(this.sim, s, this.lobby.cfg.difficulty); s.pid = null; s.name = s.name + ' (AI)'; this.sendRoster(); }
+  returnPlayer(p) { const s = p.soldier; if (!s) return; if (p.inq) { p.inq.length = 0; p.inqT = 0; } s.remote = true; s.isBot = false; s.brain = null; s.pid = p.id; s.name = p.name; p.simT = this.sim.time; this.sendRoster(); this.sendFull(p); }
 
   roster() {
     return this.sim.soldiers.map(s => ({ id: s.id, pid: s.pid ?? null, name: s.name, side: s.side || 0, team: s.team, opId: s.opId, bot: !!s.isBot, k: s.kills, d: s.deaths, sc: s.score, w: s.weapons.map(w => [w.id, w.stats.att]) }));
@@ -119,9 +124,25 @@ class Room {
     if (this.acc > 0.25) this.acc = 0;
   }
 
+  // Input that arrives in batches (http transport) is played back at real-time pace, so the
+  // player moves smoothly for everyone else instead of jumping once per batch.
+  queueInput(p, msg) {
+    const dt = +msg.dt; if (!(dt > 0)) return;
+    const q = p.inq || (p.inq = []); q.push(msg); p.inqT = (p.inqT || 0) + Math.min(dt, 0.05);
+    while (q.length > 400) { const o = q.shift(); p.inqT -= Math.min(+o.dt, 0.05); p.ack = o.q | 0; }
+  }
+  drainInput(p) {
+    const q = p.inq; if (!q || !q.length) { p.inCarry = 0; return; }
+    // catch up faster when more than a quarter of a second is waiting
+    let budget = TICK * (p.inqT > 0.3 ? 3 : p.inqT > 0.15 ? 1.5 : 1) + (p.inCarry || 0);
+    while (q.length) { const dt = Math.min(+q[0].dt, 0.05); if (dt > budget + 1e-4) break; budget -= dt; p.inqT -= dt; this.input(p, q.shift()); }
+    p.inCarry = q.length ? Math.min(budget, 0.06) : 0; if (!q.length) p.inqT = 0;
+  }
+
   tick() {
     const sim = this.sim, m = this.match, lobby = this.lobby;
     this.tickN++;
+    for (const p of lobby.players.values()) if (p.inq && p.inq.length) this.drainInput(p);
     // all connected humans ready -> skip the rest of the pick timer
     if (m.phase === 'pick') { let all = true, any = false; for (const p of lobby.players.values()) if (p.ws) { any = true; if (!p.pickReady) all = false; } if (any && all) m.ready(); }
     // position history for lag compensation (1 s)
@@ -182,7 +203,7 @@ class Room {
     // lag compensation: while this player shoots, other soldiers are moved back to where the shooter saw them
     let rew = null;
     if ((c.buttons & (B.FIRE | B.MELEE)) && isFinite(msg.rt)) {
-      const rt = Math.max(sim.time - 0.4, Math.min(sim.time, +msg.rt));
+      const rt = Math.max(sim.time - (p.ws && p.ws.http ? 0.6 : 0.4), Math.min(sim.time, +msg.rt)); // batched transports see a slightly older world
       let best = null; for (const h of this.hist) if (!best || Math.abs(h.t - rt) < Math.abs(best.t - rt)) best = h;
       if (best && sim.time - best.t > 0.02) {
         rew = [];
@@ -214,65 +235,190 @@ class Room {
   }
 }
 
-// ------------------------------------------------------------------ websocket protocol
+// ------------------------------------------------------------------ protocol (shared by both transports)
+// `ws` is a WebSocket or an HttpConn: both offer readyState, send(string) and carry .player / .lobby.
+function onMsg(ws, msg) {
+  if (!msg || typeof msg.t !== 'string') return;
+  const p = ws.player, lobby = ws.lobby;
+  // basic flood protection
+  ws.n = (ws.n || 0) + 1; const now = Date.now(); if (!ws.w || now - ws.w > 1000) { ws.w = now; ws.n = 0; } if (ws.n > 240) return;
+  switch (msg.t) {
+    case 'create': {
+      if (p) return;
+      const l = new Lobby(code()); lobbies.set(l.code, l);
+      const np = l.add(ws, msg.name); send(ws, { t: 'joined', id: np.id, token: np.token, code: l.code }); l.sync(); break;
+    }
+    case 'join': {
+      if (p) return;
+      const l = lobbies.get(String(msg.code || '').toUpperCase());
+      if (!l) { send(ws, { t: 'err', m: 'LOBBY NOT FOUND' }); return; }
+      const np = l.add(ws, msg.name); if (!np) { send(ws, { t: 'err', m: 'LOBBY IS FULL' }); return; }
+      send(ws, { t: 'joined', id: np.id, token: np.token, code: l.code }); l.sync();
+      if (l.room) { // join in progress: take a soldier next round is complex, so join as a new soldier now
+        const s = l.room.addPlayer(np); s.alive = false; s.hp = 0; send(ws, { t: 'start', cfg: { winRounds: l.cfg.winRounds, difficulty: l.cfg.difficulty, map: mapId(l.cfg.map) } }); l.room.sendRoster(); l.room.sendFull(np);
+      }
+      break;
+    }
+    case 'rejoin': {
+      if (p) return;
+      const l = lobbies.get(String(msg.code || '').toUpperCase()); if (!l) { send(ws, { t: 'err', m: 'LOBBY CLOSED' }); return; }
+      const old = [...l.players.values()].find(q => q.token === msg.token);
+      if (!old) { send(ws, { t: 'err', m: 'SESSION EXPIRED' }); return; }
+      old.ws = ws; ws.player = old; ws.lobby = l; old.gone = 0;
+      send(ws, { t: 'joined', id: old.id, token: old.token, code: l.code, re: true }); l.sync();
+      if (l.room) { send(ws, { t: 'start', cfg: { winRounds: l.cfg.winRounds, difficulty: l.cfg.difficulty, map: mapId(l.cfg.map) } }); if (old.soldier) l.room.returnPlayer(old); }
+      break;
+    }
+    case 'team': if (p && lobby && !lobby.room) { p.side = 1 - p.side; lobby.sync(); } break;
+    case 'ready': if (p && lobby) { p.ready = !!msg.v; lobby.sync(); } break;
+    case 'cfg': if (p && lobby && lobby.host === p.id && !lobby.room) {
+      if (msg.k === 'difficulty' && DIFFICULTY[msg.v]) lobby.cfg.difficulty = msg.v;
+      if (msg.k === 'winRounds') lobby.cfg.winRounds = Math.max(2, Math.min(4, msg.v | 0));
+      if (msg.k === 'bots') lobby.cfg.bots = !!msg.v;
+      if (msg.k === 'map' && MAPS[msg.v]) lobby.cfg.map = msg.v;
+      lobby.sync();
+    } break;
+    case 'start': if (p && lobby && lobby.host === p.id && !lobby.room) lobby.start(); break;
+    case 'in': if (p && lobby && lobby.room) { if (ws.http) lobby.room.queueInput(p, msg); else lobby.room.input(p, msg); } break;
+    case 'pick': if (p && lobby && lobby.room) lobby.room.pick(p, msg); break;
+    case 'ping': send(ws, { t: 'pong', c: msg.c, st: lobby && lobby.room ? lobby.room.sim.time : 0 }); if (p && isFinite(msg.rtt)) p.ping = Math.max(0, Math.min(999, +msg.rtt)); break;
+    case 'leave': if (p && lobby) { lobby.remove(p); ws.player = null; ws.lobby = null; } break;
+  }
+}
+
+function onClose(ws) {
+  const p = ws.player, lobby = ws.lobby; if (!p || !lobby) return;
+  if (p.ws !== ws) return;
+  p.ws = null; p.gone = Date.now();
+  if (lobby.room && p.soldier) { lobby.room.dropPlayer(p); lobby.sync(); } // keep the slot for a reconnect
+  else lobby.remove(p);
+}
+
+// ------------------------------------------------------------------ websocket transport
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 wss.on('connection', (ws) => {
-  ws.on('message', (data) => {
-    let msg; try { msg = JSON.parse(data); } catch (e) { return; }
-    if (!msg || typeof msg.t !== 'string') return;
-    const p = ws.player, lobby = ws.lobby;
-    // basic flood protection
-    ws.n = (ws.n || 0) + 1; const now = Date.now(); if (!ws.w || now - ws.w > 1000) { ws.w = now; ws.n = 0; } if (ws.n > 240) return;
-    switch (msg.t) {
-      case 'create': {
-        if (p) return;
-        const l = new Lobby(code()); lobbies.set(l.code, l);
-        const np = l.add(ws, msg.name); send(ws, { t: 'joined', id: np.id, token: np.token, code: l.code }); l.sync(); break;
-      }
-      case 'join': {
-        if (p) return;
-        const l = lobbies.get(String(msg.code || '').toUpperCase());
-        if (!l) { send(ws, { t: 'err', m: 'LOBBY NOT FOUND' }); return; }
-        const np = l.add(ws, msg.name); if (!np) { send(ws, { t: 'err', m: 'LOBBY IS FULL' }); return; }
-        send(ws, { t: 'joined', id: np.id, token: np.token, code: l.code }); l.sync();
-        if (l.room) { // join in progress: take a soldier next round is complex, so join as a new soldier now
-          const s = l.room.addPlayer(np); s.alive = false; s.hp = 0; send(ws, { t: 'start', cfg: { winRounds: l.cfg.winRounds, difficulty: l.cfg.difficulty } }); l.room.sendRoster(); l.room.sendFull(np);
-        }
-        break;
-      }
-      case 'rejoin': {
-        if (p) return;
-        const l = lobbies.get(String(msg.code || '').toUpperCase()); if (!l) { send(ws, { t: 'err', m: 'LOBBY CLOSED' }); return; }
-        const old = [...l.players.values()].find(q => q.token === msg.token);
-        if (!old) { send(ws, { t: 'err', m: 'SESSION EXPIRED' }); return; }
-        old.ws = ws; ws.player = old; ws.lobby = l; old.gone = 0;
-        send(ws, { t: 'joined', id: old.id, token: old.token, code: l.code, re: true }); l.sync();
-        if (l.room) { send(ws, { t: 'start', cfg: { winRounds: l.cfg.winRounds, difficulty: l.cfg.difficulty } }); if (old.soldier) l.room.returnPlayer(old); }
-        break;
-      }
-      case 'team': if (p && lobby && !lobby.room) { p.side = 1 - p.side; lobby.sync(); } break;
-      case 'ready': if (p && lobby) { p.ready = !!msg.v; lobby.sync(); } break;
-      case 'cfg': if (p && lobby && lobby.host === p.id && !lobby.room) {
-        if (msg.k === 'difficulty' && DIFFICULTY[msg.v]) lobby.cfg.difficulty = msg.v;
-        if (msg.k === 'winRounds') lobby.cfg.winRounds = Math.max(2, Math.min(4, msg.v | 0));
-        if (msg.k === 'bots') lobby.cfg.bots = !!msg.v;
-        lobby.sync();
-      } break;
-      case 'start': if (p && lobby && lobby.host === p.id && !lobby.room) lobby.start(); break;
-      case 'in': if (p && lobby && lobby.room) lobby.room.input(p, msg); break;
-      case 'pick': if (p && lobby && lobby.room) lobby.room.pick(p, msg); break;
-      case 'ping': send(ws, { t: 'pong', c: msg.c, st: lobby && lobby.room ? lobby.room.sim.time : 0 }); if (p && isFinite(msg.rtt)) p.ping = Math.max(0, Math.min(999, +msg.rtt)); break;
-      case 'leave': if (p && lobby) { lobby.remove(p); ws.player = null; ws.lobby = null; } break;
-    }
-  });
-  ws.on('close', () => {
-    const p = ws.player, lobby = ws.lobby; if (!p || !lobby) return;
-    if (p.ws !== ws) return;
-    p.ws = null; p.gone = Date.now();
-    if (lobby.room && p.soldier) { lobby.room.dropPlayer(p); lobby.sync(); } // keep the slot for a reconnect
-    else lobby.remove(p);
-  });
+  ws.on('message', (data) => { let msg; try { msg = JSON.parse(data); } catch (e) { return; } onMsg(ws, msg); });
+  ws.on('close', () => onClose(ws));
+  ws.on('error', () => { });
 });
+
+// ------------------------------------------------------------------ http transport
+// For networks that refuse the WebSocket upgrade. The same JSON messages travel over ordinary
+// requests on the same port:
+//   POST /net/open            -> { sid }                      new session
+//   GET  /net/stream?sid=     -> text/event-stream            server -> client, one long response
+//   GET  /net/poll?sid=&a=N   -> { n, m: [...] }              server -> client, long polling, for
+//                                                             proxies that buffer streamed responses
+//   POST /net/send?sid=&n=K   <- [ ...messages ]              client -> server, numbered batches
+//   POST /net/close?sid=
+const conns = new Map();
+const isSnap = (s) => s.startsWith('{"t":"snap"');
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const NOCACHE = { ...CORS, 'Cache-Control': 'no-store, no-transform' };
+
+class HttpConn {
+  constructor() {
+    this.sid = crypto.randomBytes(18).toString('base64url'); this.http = true; this.readyState = 1; this.player = null; this.lobby = null;
+    this.q = ['{"t":"hi"}']; this.snapN = 0;      // messages waiting for the client
+    this.stream = null;                            // open event-stream response
+    this.pollRes = null; this.pollT = null; this.flushT = null; this.batchN = 0; this.lastBatch = null; this.lastResp = 0;
+    this.inN = 0; this.seen = Date.now();
+    conns.set(this.sid, this);
+  }
+  send(s) {
+    if (this.readyState !== 1) return;
+    const st = this.stream;
+    if (st) {
+      // a client that cannot keep up loses snapshots first (they are superseded anyway), then the connection
+      if (st.writableLength > 262144 && isSnap(s)) return;
+      if (st.writableLength > 4194304) { this.close(); return; }
+      st.write('data: ' + s + '\n\n'); return;
+    }
+    if (isSnap(s)) { if (this.snapN >= 8) { const i = this.q.findIndex(isSnap); if (i >= 0) this.q.splice(i, 1); } else this.snapN++; }
+    this.q.push(s);
+    if (this.q.length > 4000) { this.close(); return; }
+    this.flushPoll();
+  }
+  attachStream(req, res) {
+    if (this.stream) { try { this.stream.end(); } catch (e) { /* ignore */ } }
+    res.writeHead(200, { ...NOCACHE, 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+    if (req.socket.setNoDelay) req.socket.setNoDelay(true);
+    res.write(':' + ' '.repeat(2048) + '\n\n'); // padding pushes the first bytes through proxies that wait for a full buffer
+    this.stream = res;
+    for (const m of this.q) res.write('data: ' + m + '\n\n'); this.q.length = 0; this.snapN = 0;
+    res.on('close', () => { if (this.stream === res) { this.stream = null; this.close(); } });
+  }
+  poll(req, res, a) {
+    if (this.pollRes) this.endPoll('{"n":' + this.batchN + ',"m":[]}');
+    if (a === this.batchN - 1 && this.lastBatch) { res.writeHead(200, { ...NOCACHE, 'Content-Type': 'application/json' }); res.end(this.lastBatch); return; } // the previous reply was lost: repeat it
+    if (a !== this.batchN) { res.writeHead(410, NOCACHE); res.end(); this.close(); return; }
+    this.pollRes = res;
+    this.pollT = setTimeout(() => { if (this.pollRes === res) this.endPoll('{"n":' + this.batchN + ',"m":[]}'); }, 10000);
+    res.on('close', () => { if (this.pollRes === res) { clearTimeout(this.pollT); this.pollRes = null; } });
+    this.flushPoll();
+  }
+  endPoll(body) { const res = this.pollRes; if (!res) return; clearTimeout(this.pollT); this.pollRes = null; this.seen = Date.now(); res.writeHead(200, { ...NOCACHE, 'Content-Type': 'application/json' }); res.end(body); }
+  flushPoll() {
+    if (!this.pollRes || !this.q.length) return;
+    const wait = 40 - (Date.now() - this.lastResp); // at most 25 replies a second
+    if (wait > 0) { if (!this.flushT) this.flushT = setTimeout(() => { this.flushT = null; this.flushPoll(); }, wait); return; }
+    this.batchN++; this.lastBatch = '{"n":' + this.batchN + ',"m":[' + this.q.join(',') + ']}'; this.q = []; this.snapN = 0; this.lastResp = Date.now();
+    this.endPoll(this.lastBatch);
+  }
+  close() {
+    if (this.readyState === 3) return;
+    this.readyState = 3; conns.delete(this.sid); clearTimeout(this.flushT);
+    if (this.pollRes) { const res = this.pollRes; clearTimeout(this.pollT); this.pollRes = null; try { res.writeHead(410, NOCACHE); res.end(); } catch (e) { /* ignore */ } }
+    if (this.stream) { const st = this.stream; this.stream = null; try { st.end(); } catch (e) { /* ignore */ } }
+    onClose(this);
+  }
+}
+
+function readBody(req, max, cb) {
+  let size = 0; const parts = [];
+  req.on('data', (d) => { size += d.length; if (size > max) { req.destroy(); return; } parts.push(d); });
+  req.on('end', () => cb(Buffer.concat(parts).toString('utf8')));
+  req.on('error', () => { });
+}
+
+function netRequest(req, res, p) {
+  if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
+  const q = new URLSearchParams((req.url || '').split('?')[1] || '');
+  if (p === '/net/open' && req.method === 'POST') {
+    if (conns.size > 2000) { res.writeHead(503, NOCACHE); res.end(); return; }
+    const c = new HttpConn(); res.writeHead(200, { ...NOCACHE, 'Content-Type': 'application/json' }); res.end('{"sid":"' + c.sid + '"}'); return;
+  }
+  const c = conns.get(q.get('sid') || '');
+  if (!c) { res.writeHead(410, NOCACHE); res.end(); return; }
+  c.seen = Date.now();
+  if (p === '/net/stream' && req.method === 'GET') { c.attachStream(req, res); return; }
+  if (p === '/net/poll' && req.method === 'GET') { c.poll(req, res, +q.get('a') || 0); return; }
+  if (p === '/net/close') { res.writeHead(204, NOCACHE); res.end(); c.close(); return; }
+  if (p === '/net/send' && req.method === 'POST') {
+    const n = +q.get('n') || 0;
+    readBody(req, 131072, (body) => {
+      if (c.readyState !== 1) { res.writeHead(410, NOCACHE); res.end(); return; }
+      c.seen = Date.now();
+      if (n === c.inN + 1) { // a repeated batch (its reply was lost) is acknowledged but not applied twice
+        c.inN = n;
+        let list; try { list = JSON.parse(body); } catch (e) { list = null; }
+        if (Array.isArray(list)) for (let i = 0; i < list.length && i < 600 && c.readyState === 1; i++) { try { onMsg(c, list[i]); } catch (e) { console.error(e); } }
+      } else if (n > c.inN + 1) { res.writeHead(410, NOCACHE); res.end(); c.close(); return; }
+      res.writeHead(204, NOCACHE); res.end();
+    });
+    return;
+  }
+  res.writeHead(404, NOCACHE); res.end();
+}
+
+// keep-alive for streams, and drop http sessions whose client went away without saying so
+setInterval(() => {
+  const now = Date.now();
+  for (const c of conns.values()) {
+    if (c.stream) { c.stream.write(':\n\n'); continue; }
+    if (!c.pollRes && now - c.seen > 12000) c.close();
+  }
+}, 1000);
 
 // lobby housekeeping: drop players who never came back, close empty lobbies, sync pings
 setInterval(() => {
@@ -283,4 +429,4 @@ setInterval(() => {
   }
 }, 5000);
 
-server.listen(PORT, () => console.log(`BREACHLINE server on http://localhost:${PORT}  (WebSocket on the same port)`));
+server.listen(PORT, () => console.log(`BREACHLINE server on http://localhost:${PORT}  (WebSocket and the HTTP fallback share this port)`));
