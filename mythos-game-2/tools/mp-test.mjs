@@ -53,9 +53,13 @@ log('ping A', await A.evaluate('Math.round(__app.net.ping)'), 'ms  ping B', awai
 log('entities mirrored A/B', await A.evaluate('__app.game.sim.entities.length'), await Bp.evaluate('__app.game.sim.entities.length'), 'reinforced walls seen by A', await A.evaluate('__app.game.sim.world.surfaces.filter(s => s.reinforced).length'));
 // disconnect / reconnect client B
 await Bp.evaluate(() => __app.net.ws.close());
-await Bp.waitForTimeout(6000);
+await Bp.waitForFunction('__app.net.connected', null, { timeout: 60000, polling: 500 }).catch(() => {});
 log('B reconnected:', await Bp.evaluate('__app.net.connected'), 'still in match:', await Bp.evaluate('__app.net.inMatch && !!__app.game.local'));
-await A.waitForTimeout(3000);
+// destruction caused by anyone (bots included) must be identical on both clients
+const carved = 'JSON.stringify(__app.game.sim.world.surfaces.filter(s => s.present && s.style !== "barricade" && s.removed > 0).map(s => [s.id, s.removed]))';
+let ca = '[]', cb = '[]';
+for (let i = 0; i < 40; i++) { await A.waitForTimeout(3000); ca = await A.evaluate(carved); cb = await Bp.evaluate(carved); if (ca !== '[]' && ca === cb) break; }
+log('carved surfaces identical on both clients:', ca !== '[]' && ca === cb, '| surfaces with holes:', JSON.parse(ca).length);
 log('match state A', JSON.stringify(await A.evaluate('({phase: __app.game.match.phase, timer: __app.game.match.timer|0, score: __app.game.match.score, alive: __app.game.sim.soldiers.filter(s => s.alive).length})')));
 await A.screenshot({ path: (process.argv[3] || '/tmp') + '/mp-A.png' }); await Bp.screenshot({ path: (process.argv[3] || '/tmp') + '/mp-B.png' });
 log('errors:', errs.length ? errs.slice(0, 8).join('\n') : 'none');

@@ -295,7 +295,9 @@ export class NetClient {
   }
 
   // housekeeping independent of the game loop: ping + reconnect
-  update(dt) {
+  update() {
+    // wall-clock based so reconnects are not slowed down by a struggling frame rate
+    const nowMs = performance.now(), dt = Math.min(1, (nowMs - (this._lastUp || nowMs)) / 1000); this._lastUp = nowMs;
     this.pingT -= dt;
     if (this.connected && this.pingT <= 0) { this.pingT = 1; this.send({ t: 'ping', c: performance.now(), rtt: Math.round(this.ping) }); }
     if (!this.connected && this.retry > 0 && this.code && this.token) {

@@ -262,7 +262,7 @@ All of this was run in headless Chromium (Playwright) and Node in the build envi
 | Every operator ability and gadget | Automated in the destruction lab | Thermal lance, breach charge, launcher, frag, stun, impact, satchel, scanner, shield, jammer and cameras all function; melee, reinforce, barricade, door and drone verified |
 | Training facility | Automated | Range statistics, target hits, moving targets, flick and tracking drills, arena bots |
 | Benchmark | Automated | Runs and reports (software renderer numbers above) |
-| Multiplayer | `tools/mp-test.mjs`, two separate browser sessions against the real server | Lobby create and join by code, team switch, ready, start, operator pick, replicated movement with zero prediction error at rest, mirrored bot reinforcements and entities, disconnect and reconnect, no console errors |
+| Multiplayer | `tools/mp-test.mjs`, two separate browser sessions against the real server | Lobby create and join by code, team switch, ready, start, operator pick, replicated movement with zero prediction error at rest, mirrored reinforcements and entities, holes carved by gunfire identical on both clients, disconnect and reconnect, no console errors |
 | Real browser input | Playwright mouse and keyboard events, no injection | Click captures the pointer, mouse look turns the view, W moves, the trigger fires, no console errors |
 | Menus | Screenshots of every screen | Rendered and reviewed |
 
