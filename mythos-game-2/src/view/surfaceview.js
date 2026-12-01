@@ -62,15 +62,18 @@ vec4 sfTex(vec2 uv){ vec2 tx = vec2(1.0/${MAX_W}.0, 1.0/${MAX_H}.0); return text
       vec2 pc = fract(mp / vec2(0.9, 1.45)); vec2 pe = min(pc, 1.0 - pc) * vec2(0.9, 1.45);
       float seam = smoothstep(0.0, 0.012, min(pe.x, pe.y));
       vec2 rv = fract(mp / 0.225) - 0.5; float riv = smoothstep(0.09, 0.06, length(rv)) * step(min(pe.x, pe.y), 0.09);
-      float streak = sfNoise(vec2(mp.x * 40.0, mp.y * 1.5)) * 0.5 + sfNoise(mp * 6.0) * 0.5;
-      diffuseColor.rgb = vec3(0.2, 0.215, 0.23) * (0.7 + 0.5 * streak) * mix(0.4, 1.0, seam) + riv * 0.12;
+      float streak = sfNoise(vec2(mp.x * 3.0, mp.y * 40.0)) * 0.6 + sfNoise(mp * 9.0) * 0.4;
+      diffuseColor.rgb = vec3(0.27, 0.29, 0.31) * (0.82 + 0.3 * streak) * mix(0.35, 1.0, seam) + riv * 0.16;
+      // hazard stripe along the top edge
+      float hz = step(vSurf.w * float(${MAX_H}) / vSurf.x - 0.16, mp.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.75, 0.55, 0.08), vec3(0.06), step(0.5, fract((mp.x + mp.y) * 3.5))), hz * 0.9);
     }
     diffuseColor.rgb *= mix(1.0, 0.08, clamp(sfM.a * 1.15, 0.0, 1.0));
   }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  if (sfIn > 0.5) roughnessFactor = 0.9; else if (sfM.b > 0.5) roughnessFactor = 0.42 + 0.2 * sfNoise(sfPx * 0.8);`)
+  if (sfIn > 0.5) roughnessFactor = 0.9; else if (sfM.b > 0.5) roughnessFactor = 0.62;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  if (sfIn < 0.5 && sfM.b > 0.5) metalnessFactor = 0.85;`)
+  if (sfIn < 0.5 && sfM.b > 0.5) metalnessFactor = 0.25;`)
       .replace('#include <normal_fragment_maps>', `if (sfIn < 0.5 && sfM.b < 0.5) {
 #include <normal_fragment_maps>
   }`)

@@ -12,7 +12,7 @@ export function buildRange(world) {
   const m = b.map;
   m.id = 'range';
   m.bounds = { x0: -33, z0: -47, x1: 33, z1: 41 };
-  m.env = { hdr: 'pedestrian_overpass_1k', bgIntensity: 0.4, envIntensity: 0.5, sunDir: { x: 0.2, y: 0.9, z: 0.3 }, sunIntensity: 0.0, sunBake: 0, skyIntensity: 0.0, ambient: 0.03, albedo: 0.65, lampScale: 4.2, exposure: [1.0, 1.7] };
+  m.env = { hdr: 'pedestrian_overpass_1k', bgIntensity: 0.4, envIntensity: 0.5, sunDir: { x: 0.2, y: 0.9, z: 0.3 }, sunIntensity: 0.0, sunBake: 0, skyIntensity: 0.0, ambient: 0.03, albedo: 0.65, lampScale: 7.0, exposure: [1.0, 1.7] };
   const COOL = 0xdfeaff, NEUT = 0xfff1dc, WARM = 0xffddb0;
   const hard = (axis, n, a, z, y0, y1, A, Bm, openings, thick = 0.3) => b.wall(axis, n, a, z, y0, y1, { thick, matA: A, matB: Bm || A, openings, trim: 'trim_dark' });
   const soft = (axis, n, a, z, y0, y1, A, Bm, openings) => b.wall(axis, n, a, z, y0, y1, { soft: true, matA: A, matB: Bm || A, openings, trim: 'trim_dark' });
@@ -32,8 +32,8 @@ export function buildRange(world) {
   hard(2, 5, -7, 7, 0, LH, 'concrete', 'paint_range', [OP(0, 2.4, 2.6)]);           // to combat arena
   hard(0, -7, -5, 5, 0, LH, 'paint_range', 'concrete', [OP(0, 2.4, 2.6)]);          // to destruction lab
   hard(0, 7, -5, 5, 0, LH, 'concrete', 'paint_range', [OP(0, 2.4, 2.6)]);           // to aim arena
-  for (const x of [-4.2, 4.2]) for (const z of [-2.4, 2.4]) strip(x, LH, z, 0, 3.6);
-  b.light(0, LH - 0.05, 0, { intensity: 3.5, range: 8, color: NEUT, fixture: 'panel' });
+  for (const x of [-4.2, 4.2]) for (const z of [-2.4, 2.4]) strip(x, LH, z, 0, 2.2);
+  b.light(0, LH - 0.05, 0, { intensity: 2.2, range: 8, color: NEUT, fixture: 'panel' });
   P('gun_rack', -5.6, -4.6, 0); P('gun_rack', -3.4, -4.6, 0); P('gun_rack', 3.4, -4.6, 0); P('gun_rack', 5.6, -4.6, 0);
   P('locker', -6.6, 2.2, 1); P('locker', -6.6, 2.65, 1); P('locker', -6.6, 3.1, 1); P('locker', -6.6, 3.55, 1); P('locker', -6.6, 4.0, 1);
   P('locker', 6.6, 2.2, 3); P('locker', 6.6, 2.65, 3); P('locker', 6.6, 3.1, 3); P('locker', 6.6, 3.55, 3); P('locker', 6.6, 4.0, 3);
@@ -67,11 +67,11 @@ export function buildRange(world) {
     P('bench_rest', x, -7.5, 0, { w: 1.5 });
     b.vis(x - 1.3, 0.016, -8.25, x + 1.3, 0.02, -8.15, 'hazard');
     if (i < LANES.length - 1) P('range_divider', x + 1.4, -7.0, 0, { d: 2.0 });
-    b.light(x, RH - 0.07, -6.4, { intensity: 3.2, range: 7, color: NEUT, fixture: 'strip', rot: 0, len: 1.6 });
+    b.light(x, RH - 0.07, -6.4, { intensity: 1.9, range: 7, color: NEUT, fixture: 'strip', rot: 0, len: 1.6 });
   }
   // distance markers on the floor / walls every 5 m, downrange lighting
   for (let d = 5; d <= 35; d += 5) { const z = -8.2 - d; b.vis(-6.85, 0.016, z - 0.04, 6.85, 0.02, z + 0.04, 'plastic_yellow'); b.panel('r_m' + d, -6.84, 2.2, z, 0, 1, d + ' M', { w: 0.7, h: 0.3 }); }
-  for (let z = -12; z >= -42; z -= 6) { strip(-3.5, RH, z, 1, 4.6, 2.4); strip(3.5, RH, z, 1, 4.6, 2.4); }
+  for (let z = -12; z >= -42; z -= 6) { strip(-3.5, RH, z, 1, 2.8, 2.4); strip(3.5, RH, z, 1, 2.8, 2.4); }
   // ceiling baffles
   for (let z = -11; z >= -41; z -= 6) b.vis(-6.85, RH - 0.9, z - 0.08, 6.85, RH - 0.05, z + 0.08, 'acoustic');
   // range control console (west side of the firing line)
@@ -150,13 +150,14 @@ export function buildRange(world) {
 
   // ================================================================ COMBAT ARENA (south)
   const CH = 4.2;
-  b.room('COMBAT ARENA', -15, 5, 15, 39, 0, CH, {});
-  b.box(-15.3, CH, 5, 15.3, CH + 0.3, 39.3, 'ceiling_dark');
-  hard(0, -15, 5, 39, 0, CH, 'concrete', 'concrete', []); hard(0, 15, 5, 39, 0, CH, 'concrete', 'concrete', []); hard(2, 39, -15, 15, 0, CH, 'concrete', 'concrete', []);
-  hard(2, 5, -15, -7, 0, CH, 'concrete', 'concrete', []); hard(2, 5, 7, 15, 0, CH, 'concrete', 'concrete', []);
+  // staging corridor between the lab and the aim arena, then the arena hall itself
+  b.room('ARENA STAGING', -7, 5, 7, 12, 0, CH, {});
+  b.room('COMBAT ARENA', -15, 12, 15, 39, 0, CH, {});
+  b.box(-7, CH, 5, 7, CH + 0.3, 12, 'ceiling_dark'); b.box(-15.3, CH, 12, 15.3, CH + 0.3, 39.3, 'ceiling_dark');
+  hard(0, -15, 12, 39, 0, CH, 'concrete', 'concrete', []); hard(0, 15, 12, 39, 0, CH, 'concrete', 'concrete', []); hard(2, 39, -15, 15, 0, CH, 'concrete', 'concrete', []);
   b.box(-7, LH, 5.15, 7, CH, 5.45, 'concrete', {});
-  b.box(-14.85, 0, 5.15, 14.85, 0.015, 38.85, 'concrete_floor', { sim: 'concrete' });
-  for (const x of [-10, -3.5, 3.5, 10]) for (const z of [9, 16, 23, 30, 36]) strip(x, CH, z, 0, 4.4, 2.4);
+  b.box(-6.85, 0, 5.15, 6.85, 0.015, 12, 'concrete_floor', { sim: 'concrete' }); b.box(-14.85, 0, 12, 14.85, 0.015, 38.85, 'concrete_floor', { sim: 'concrete' });
+  for (const x of [-10, -3.5, 3.5, 10]) for (const z of [9, 16, 23, 30, 36]) if (z > 12 || Math.abs(x) < 7) strip(x, CH, z, 0, 4.4, 2.4);
   // staging area + control console
   const cp = [['c_bots', 'ENEMY COUNT'], ['c_diff', 'DIFFICULTY'], ['c_behave', 'BEHAVIOUR'], ['c_start', 'DEPLOY ENEMIES'], ['c_clear', 'CLEAR ARENA'], ['c_respawn', 'RESPAWN: INSTANT']];
   b.box(-6.2, 0, 6.6, -5.85, 1.9, 9.0, 'metal_dark', { sim: 'metal' });

@@ -395,7 +395,7 @@ export class Training {
         const n = ev.pellets || 1;
         const room = this.sim.map.roomAt(p.x, p.y + 0.5, p.z);
         if (M.drill) { M.shots = (M.shots || 0) + 1; if (M.drill !== 'track') { /* misses are derived at the end */ } }
-        if (A.active && (!this.isRange || (room && room.name === 'COMBAT ARENA'))) A.shots += n;
+        if (A.active && (!this.isRange || (room && (room.name === 'COMBAT ARENA' || room.name === 'ARENA STAGING')))) A.shots += n;
         else if (!M.drill) { R.shots += n; if (!R.t0) R.t0 = this.sim.time; R.tLast = this.sim.time; }
         if (M.drill && M.drill !== 'track' && M.drill !== 'react') this._missCheck = { hits: M.hits, t: this.sim.time };
       } break;
@@ -416,7 +416,7 @@ export class Training {
       const d = DRILLS[M.drill];
       return { title: d.name + ' / ' + M.diff.toUpperCase(), big: String(M.score), lines: [d.time ? 'TIME ' + Math.max(0, d.time - M.t).toFixed(1) : 'TRIAL ' + (M.reactList.length + 1) + ' / 8', M.drill === 'track' ? 'ON TARGET ' + (M.totT ? Math.round(100 * M.onT / M.totT) : 0) + '%' : 'HITS ' + M.hits + '   MISSES ' + M.misses, M.drill === 'react' ? (M.state === 'wait' ? 'WAIT FOR THE TARGET...' : 'SHOOT!') : (M.hits ? 'AVG ' + Math.round(M.sumMs / M.hits) + ' MS' : '')] };
     }
-    if (A.active && (!this.isRange || rn === 'COMBAT ARENA')) return { title: this.isRange ? 'COMBAT ARENA' : 'PRACTICE: ' + (this.scenario || '').toUpperCase(), big: String(A.kills), lines: ['ELIMINATIONS', 'DEATHS ' + A.deaths + '   ACC ' + (A.shots ? Math.round(100 * Math.min(1, A.hits / A.shots)) : 0) + '%', 'ENEMIES ' + A.bots.filter(b => b.alive).length + ' / ' + A.n + '   ' + A.diff.toUpperCase()] };
+    if (A.active && (!this.isRange || (rn === 'COMBAT ARENA' || rn === 'ARENA STAGING'))) return { title: this.isRange ? 'COMBAT ARENA' : 'PRACTICE: ' + (this.scenario || '').toUpperCase(), big: String(A.kills), lines: ['ELIMINATIONS', 'DEATHS ' + A.deaths + '   ACC ' + (A.shots ? Math.round(100 * Math.min(1, A.hits / A.shots)) : 0) + '%', 'ENEMIES ' + A.bots.filter(b => b.alive).length + ' / ' + A.n + '   ' + A.diff.toUpperCase()] };
     if (this.isRange && rn === 'WEAPON RANGE') {
       const span = Math.max(0.25, R.tLast - R.t0);
       return { title: 'WEAPON RANGE / ' + R.dist + ' M', big: (R.shots ? Math.round(100 * Math.min(1, R.hits / R.shots)) : 0) + '%', lines: ['ACCURACY', 'SHOTS ' + R.shots + '   HITS ' + R.hits + '   HS ' + R.head, 'DAMAGE ' + R.dmg + '   DPS ' + (R.dmg && span > 0.3 ? Math.round(R.dmg / span) : 0)], pattern: R.pattern };

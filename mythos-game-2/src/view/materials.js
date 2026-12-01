@@ -47,7 +47,7 @@ export const MATDEFS = {
   wood_deck: { tex: 'wood_deck', color: 0xffffff, s: 2.0, ns: 1 },
   tile_white: { tex: 'tile_white', color: 0xffffff, s: 2.4, ns: 1 },
   tile_dark: { tex: 'tile_dark', color: 0xffffff, s: 2.4, ns: 1 },
-  tile_subway: { tex: 'tile_subway', color: 0xffffff, s: 1.2, ns: 1 },
+  tile_subway: { tex: 'tile_subway', color: 0xffffff, s: 0.62, ns: 1 },
   tile_terracotta: { tex: 'terracotta', color: 0xffffff, s: 1.6, ns: 1 },
   marble: { tex: 'marble', color: 0xffffff, s: 2.4, ns: 0.6 },
   marble_dark: { tex: 'marble_dark', color: 0xffffff, s: 2.4, ns: 0.6 },

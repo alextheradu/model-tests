@@ -18,6 +18,8 @@ branding are original; see [CREDITS.md](CREDITS.md) for the few third-party asse
 | ![Kitchen](docs/kitchen.jpg) | ![Server room objective](docs/server-room.jpg) |
 | ![Characters](docs/characters.jpg) | ![Loadouts](docs/loadouts.jpg) |
 | ![Operator pick](docs/operator-pick.jpg) | ![Results](docs/results.jpg) |
+| ![Destruction lab](docs/destruction-lab.jpg) | ![Reinforced wall](docs/reinforced-wall.jpg) |
+| ![Aim arena](docs/aim-arena.jpg) | ![Match HUD](docs/match-hud.jpg) |
 
 All screenshots were captured from the running game in headless Chromium.
 
@@ -261,10 +263,11 @@ All of this was run in headless Chromium (Playwright) and Node in the build envi
 | Training facility | Automated | Range statistics, target hits, moving targets, flick and tracking drills, arena bots |
 | Benchmark | Automated | Runs and reports (software renderer numbers above) |
 | Multiplayer | `tools/mp-test.mjs`, two separate browser sessions against the real server | Lobby create and join by code, team switch, ready, start, operator pick, replicated movement with zero prediction error at rest, mirrored bot reinforcements and entities, disconnect and reconnect, no console errors |
+| Real browser input | Playwright mouse and keyboard events, no injection | Click captures the pointer, mouse look turns the view, W moves, the trigger fires, no console errors |
 | Menus | Screenshots of every screen | Rendered and reviewed |
 
-Not tested: real GPUs, real mice and pointer lock in a visible browser window (input was
-injected through the game's own input layer), audio by ear (verified numerically: no silent,
+Not tested: real GPUs, a human playing with a physical mouse in a visible window (most runs
+injected input through the game's own input layer, one used real browser events), audio by ear (verified numerically: no silent,
 clipping or invalid buffers), more than two simultaneous network clients, and real internet
 latency.
 
