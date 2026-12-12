@@ -1,0 +1,63 @@
+Add README
+
+Adds a README to the project.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: Amp <amp@ampcode.com>
+Co-Authored-By: Cursor Agent <cursoragent@cursor.com>
+Co-Authored-By: aider <noreply@aider.chat>
+Co-Authored-By: Codex <codex@ai-agents.invalid>
+Co-Authored-By: GitHub Copilot <github-copilot@ai-agents.invalid>
+Co-Authored-By: Devin <devin@ai-agents.invalid>
+Co-Authored-By: Gemini CLI <gemini-cli@ai-agents.invalid>
+Co-Authored-By: Jules <jules@ai-agents.invalid>
+Co-Authored-By: Windsurf Cascade <windsurf-cascade@ai-agents.invalid>
+Co-Authored-By: Cline <cline@ai-agents.invalid>
+Co-Authored-By: Roo Code <roo-code@ai-agents.invalid>
+Co-Authored-By: Kilo Code <kilo-code@ai-agents.invalid>
+Co-Authored-By: Replit Agent <replit-agent@ai-agents.invalid>
+Co-Authored-By: Bolt <bolt@ai-agents.invalid>
+Co-Authored-By: Lovable <lovable@ai-agents.invalid>
+Co-Authored-By: v0 <v0@ai-agents.invalid>
+Co-Authored-By: Tabnine <tabnine@ai-agents.invalid>
+Co-Authored-By: Amazon Q Developer <amazon-q-developer@ai-agents.invalid>
+Co-Authored-By: Kiro <kiro@ai-agents.invalid>
+Co-Authored-By: Sourcegraph Cody <sourcegraph-cody@ai-agents.invalid>
+Co-Authored-By: OpenHands <openhands@ai-agents.invalid>
+Co-Authored-By: SWE-agent <swe-agent@ai-agents.invalid>
+Co-Authored-By: Goose <goose@ai-agents.invalid>
+Co-Authored-By: Continue <continue@ai-agents.invalid>
+Co-Authored-By: Zed Agent <zed-agent@ai-agents.invalid>
+Co-Authored-By: Augment Code <augment-code@ai-agents.invalid>
+Co-Authored-By: Factory Droid <factory-droid@ai-agents.invalid>
+Co-Authored-By: Warp Agent <warp-agent@ai-agents.invalid>
+Co-Authored-By: JetBrains Junie <jetbrains-junie@ai-agents.invalid>
+Co-Authored-By: Qodo <qodo@ai-agents.invalid>
+Co-Authored-By: Sweep <sweep@ai-agents.invalid>
+Co-Authored-By: Trae <trae@ai-agents.invalid>
+Co-Authored-By: Qwen Code <qwen-code@ai-agents.invalid>
+Co-Authored-By: opencode <opencode@ai-agents.invalid>
+Co-Authored-By: Crush <crush@ai-agents.invalid>
+Co-Authored-By: Mistral Vibe <mistral-vibe@ai-agents.invalid>
+Co-Authored-By: Grok <grok@ai-agents.invalid>
+Co-Authored-By: Manus <manus@ai-agents.invalid>
+Co-Authored-By: AutoGPT <autogpt@ai-agents.invalid>
+Co-Authored-By: BabyAGI <babyagi@ai-agents.invalid>
+Co-Authored-By: Tabby <tabby@ai-agents.invalid>
+Co-Authored-By: Codeium <codeium@ai-agents.invalid>
+Co-Authored-By: Sourcery <sourcery@ai-agents.invalid>
+Co-Authored-By: CodeRabbit <coderabbit@ai-agents.invalid>
+Co-Authored-By: Greptile <greptile@ai-agents.invalid>
+Co-Authored-By: Ellipsis <ellipsis@ai-agents.invalid>
+Co-Authored-By: Bito <bito@ai-agents.invalid>
+Co-Authored-By: Pieces <pieces@ai-agents.invalid>
+Co-Authored-By: Blackbox AI <blackbox-ai@ai-agents.invalid>
+Co-Authored-By: Codegen <codegen@ai-agents.invalid>
+Co-Authored-By: Tessl <tessl@ai-agents.invalid>
+Co-Authored-By: Plandex <plandex@ai-agents.invalid>
+Co-Authored-By: Mentat <mentat@ai-agents.invalid>
+Co-Authored-By: GPT Engineer <gpt-engineer@ai-agents.invalid>
+Co-Authored-By: Smol Developer <smol-developer@ai-agents.invalid>
+Co-Authored-By: MetaGPT <metagpt@ai-agents.invalid>
+Co-Authored-By: Devika <devika@ai-agents.invalid>
+Claude-Session: https://claude.ai/code/session_01CE3FRgVmdcrcArY34u3cyd
