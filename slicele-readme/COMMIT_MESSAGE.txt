@@ -1,6 +1,6 @@
-Add README
+Expand README
 
-Adds a README to the project.
+Expands the README with the tech stack, setup steps, scripts and project structure.
 
 Co-Authored-By: Claude <noreply@anthropic.com>
 Co-Authored-By: Amp <amp@ampcode.com>
